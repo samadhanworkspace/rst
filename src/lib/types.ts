@@ -71,6 +71,7 @@ export const DEFAULT_EMPLOYEES = [
   'Niraj Kumar',
   'Ramnish Jha',
   'Avisham Kumar',
+  'Om Bharti',
 ] as const;
 
 export const isValidStatus = (value: unknown): value is TodoStatus =>
