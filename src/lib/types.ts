@@ -56,6 +56,11 @@ export interface ITodoSummary {
   completed: number;
 }
 
+export interface IAssigneeCount {
+  name: string;
+  count: number;
+}
+
 export const isValidStatus = (value: unknown): value is TodoStatus =>
   typeof value === 'string' && TODO_STATUSES.includes(value as TodoStatus);
 

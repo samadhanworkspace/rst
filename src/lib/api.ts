@@ -27,12 +27,16 @@ export async function fetchHealth(): Promise<HealthResponse | null> {
 export async function fetchTodos(params?: {
   status?: string;
   priority?: string;
+  assignedTo?: string;
   search?: string;
 }) {
   try {
     const query = new URLSearchParams();
     if (params?.status && params.status !== 'all') query.set('status', params.status);
     if (params?.priority && params.priority !== 'all') query.set('priority', params.priority);
+    if (params?.assignedTo && params.assignedTo !== 'all') {
+      query.set('assignedTo', params.assignedTo);
+    }
     if (params?.search?.trim()) query.set('search', params.search.trim());
     const qs = query.toString();
     const res = await fetch(`${API_BASE_URL}/todos${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
@@ -43,6 +47,8 @@ export async function fetchTodos(params?: {
     return {
       success: false,
       data: [],
+      assignees: [],
+      unassignedCount: 0,
       summary: { total: 0, pending: 0, in_progress: 0, on_hold: 0, completed: 0 },
     };
   }

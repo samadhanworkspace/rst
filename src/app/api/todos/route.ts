@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { Todo } from '@/models/Todo';
 import {
+  IAssigneeCount,
   ITodoSummary,
   TODO_PRIORITIES,
   TODO_STATUSES,
@@ -26,10 +27,14 @@ async function generateTodoNo(): Promise<string> {
   return `TD-${String(maxNumber + 1).padStart(3, '0')}`;
 }
 
-async function getSummaryCounts(): Promise<ITodoSummary> {
-  const rows = await Todo.aggregate([
-    { $group: { _id: '$status', count: { $sum: 1 } } },
-  ]);
+async function getSummaryCounts(matchFilter: Record<string, unknown> = {}): Promise<ITodoSummary> {
+  const pipeline: Record<string, unknown>[] = [];
+  if (Object.keys(matchFilter).length > 0) {
+    pipeline.push({ $match: matchFilter });
+  }
+  pipeline.push({ $group: { _id: '$status', count: { $sum: 1 } } });
+
+  const rows = await Todo.aggregate(pipeline as any);
 
   const summary: ITodoSummary = {
     total: 0,
@@ -50,17 +55,57 @@ async function getSummaryCounts(): Promise<ITodoSummary> {
   return summary;
 }
 
+async function getAssigneeCounts(): Promise<{ assignees: IAssigneeCount[]; unassignedCount: number }> {
+  const rows = await Todo.aggregate([
+    {
+      $group: {
+        _id: { $trim: { input: { $ifNull: ['$assignedTo', ''] } } },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+
+  const assignees: IAssigneeCount[] = [];
+  let unassignedCount = 0;
+
+  for (const row of rows) {
+    const name = typeof row._id === 'string' ? row._id.trim() : '';
+    if (!name) {
+      unassignedCount += row.count;
+    } else {
+      assignees.push({ name, count: row.count });
+    }
+  }
+
+  return { assignees, unassignedCount };
+}
+
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
     const priority = searchParams.get('priority');
+    const assignedTo = searchParams.get('assignedTo');
     const search = searchParams.get('search');
     const page = searchParams.get('page');
     const limit = searchParams.get('limit');
 
     const filter: Record<string, unknown> = {};
+    const summaryFilter: Record<string, unknown> = {};
+
+    if (assignedTo && assignedTo !== 'all') {
+      if (assignedTo === '__unassigned__') {
+        const unassignedCond = { $in: ['', null] };
+        filter.assignedTo = unassignedCond;
+        summaryFilter.assignedTo = unassignedCond;
+      } else {
+        const trimmedAssignee = assignedTo.trim();
+        filter.assignedTo = trimmedAssignee;
+        summaryFilter.assignedTo = trimmedAssignee;
+      }
+    }
 
     if (status && status !== 'all') {
       if (!isValidStatus(status)) {
@@ -104,10 +149,11 @@ export async function GET(req: NextRequest) {
     const limitNum = Math.min(200, Math.max(1, Number(limit) || 100));
     const skip = (pageNum - 1) * limitNum;
 
-    const [todos, filteredCount, summary] = await Promise.all([
+    const [todos, filteredCount, summary, assigneeData] = await Promise.all([
       Todo.find(filter).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limitNum).lean(),
       Todo.countDocuments(filter),
-      getSummaryCounts(),
+      getSummaryCounts(summaryFilter),
+      getAssigneeCounts(),
     ]);
 
     return NextResponse.json({
@@ -117,6 +163,8 @@ export async function GET(req: NextRequest) {
       page: pageNum,
       limit: limitNum,
       summary,
+      assignees: assigneeData.assignees,
+      unassignedCount: assigneeData.unassignedCount,
       data: todos,
     });
   } catch (error: any) {

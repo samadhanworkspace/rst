@@ -21,6 +21,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import {
+  IAssigneeCount,
   ITodo,
   ITodoSummary,
   TODO_PRIORITIES,
@@ -94,10 +95,15 @@ const EMPTY_SUMMARY: ITodoSummary = {
 export default function TodosPage() {
   const [todos, setTodos] = useState<ITodo[]>([]);
   const [summary, setSummary] = useState<ITodoSummary>(EMPTY_SUMMARY);
+  const [assignees, setAssignees] = useState<IAssigneeCount[]>([]);
+  const [unassignedCount, setUnassignedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [assigneeTab, setAssigneeTab] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
+  const [customAssigneeMode, setCustomAssigneeMode] = useState(false);
+  const [customAssigneeName, setCustomAssigneeName] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
   );
@@ -142,16 +148,19 @@ export default function TodosPage() {
     const res = await fetchTodos({
       status: statusFilter,
       priority: priorityFilter,
+      assignedTo: assigneeTab,
       search,
     });
     if (res?.success) {
       setTodos(res.data || []);
       setSummary(res.summary || EMPTY_SUMMARY);
+      setAssignees(res.assignees || []);
+      setUnassignedCount(res.unassignedCount || 0);
     } else {
       showNotice('error', 'Failed to load tasks from database.');
     }
     setLoading(false);
-  }, [statusFilter, priorityFilter, search]);
+  }, [statusFilter, priorityFilter, assigneeTab, search]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -162,12 +171,16 @@ export default function TodosPage() {
 
   const handleOpenAddModal = () => {
     setEditingTodo(null);
+    const preselectedAssignee =
+      assigneeTab !== 'all' && assigneeTab !== '__unassigned__' ? assigneeTab : '';
+    setCustomAssigneeMode(false);
+    setCustomAssigneeName('');
     setFormData({
       title: '',
       description: '',
       priority: 'medium',
       status: 'pending',
-      assignedTo: '',
+      assignedTo: preselectedAssignee,
       relatedRef: '',
       dueDate: '',
       remark: '',
@@ -178,6 +191,8 @@ export default function TodosPage() {
 
   const handleOpenEditModal = (todo: ITodo) => {
     setEditingTodo(todo);
+    setCustomAssigneeMode(false);
+    setCustomAssigneeName('');
     setFormData({
       title: todo.title,
       description: todo.description || '',
@@ -207,11 +222,15 @@ export default function TodosPage() {
         : `${API_BASE_URL}/todos`;
       const method = isEdit ? 'PUT' : 'POST';
 
+      const resolvedAssignedTo = customAssigneeMode
+        ? customAssigneeName.trim()
+        : formData.assignedTo.trim();
+
       const payload: Record<string, unknown> = {
         title: formData.title.trim(),
         description: formData.description.trim(),
         priority: formData.priority,
-        assignedTo: formData.assignedTo.trim(),
+        assignedTo: resolvedAssignedTo,
         relatedRef: formData.relatedRef.trim(),
         dueDate: formData.dueDate || null,
         updatedBy: formData.updatedBy.trim() || 'Admin',
@@ -237,6 +256,8 @@ export default function TodosPage() {
       }
 
       setShowFormModal(false);
+      setCustomAssigneeMode(false);
+      setCustomAssigneeName('');
       showNotice('success', isEdit ? 'Task updated successfully.' : 'Task created successfully.');
       await loadTodos();
     } catch {
@@ -312,6 +333,16 @@ export default function TodosPage() {
     }
   };
 
+  const totalAllEmployeesCount =
+    assignees.reduce((acc, item) => acc + item.count, 0) + unassignedCount;
+
+  const employeeOptions = Array.from(
+    new Set([
+      ...assignees.map((a) => a.name),
+      ...(formData.assignedTo.trim() ? [formData.assignedTo.trim()] : []),
+    ])
+  ).sort((a, b) => a.localeCompare(b));
+
   const summaryCards: {
     key: string;
     label: string;
@@ -370,6 +401,79 @@ export default function TodosPage() {
           </button>
         </div>
       )}
+
+      {/* Employee (assignedTo) Tabs */}
+      <div className="bg-white border border-slate-200 rounded-xl p-2 flex items-center gap-1.5 overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => setAssigneeTab('all')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+            assigneeTab === 'all'
+              ? 'bg-blue-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <User className="h-3.5 w-3.5" />
+          All Employees
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+              assigneeTab === 'all'
+                ? 'bg-blue-500 text-white'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {totalAllEmployeesCount}
+          </span>
+        </button>
+
+        {assignees.map((emp) => {
+          const isActive = assigneeTab === emp.name;
+          return (
+            <button
+              key={emp.name}
+              type="button"
+              onClick={() => setAssigneeTab(emp.name)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                isActive
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <span>{emp.name}</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                  isActive ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {emp.count}
+              </span>
+            </button>
+          );
+        })}
+
+        {unassignedCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setAssigneeTab('__unassigned__')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              assigneeTab === '__unassigned__'
+                ? 'bg-slate-700 text-white shadow-sm'
+                : 'text-slate-500 hover:bg-slate-100'
+            }`}
+          >
+            <span>Unassigned</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                assigneeTab === '__unassigned__'
+                  ? 'bg-slate-600 text-white'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
+            >
+              {unassignedCount}
+            </span>
+          </button>
+        )}
+      </div>
 
       {/* Summary Cards (Click to filter) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -680,13 +784,39 @@ export default function TodosPage() {
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Assigned To
                   </label>
-                  <input
-                    type="text"
-                    value={formData.assignedTo}
-                    onChange={(e) => setFormData({ ...formData, assignedTo: e.target.value })}
-                    placeholder="e.g., Rahul"
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                  <select
+                    value={customAssigneeMode ? '__new__' : formData.assignedTo}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '__new__') {
+                        setCustomAssigneeMode(true);
+                        setCustomAssigneeName('');
+                      } else {
+                        setCustomAssigneeMode(false);
+                        setCustomAssigneeName('');
+                        setFormData({ ...formData, assignedTo: val });
+                      }
+                    }}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">-- Unassigned --</option>
+                    {employeeOptions.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                    <option value="__new__">+ Add New Employee...</option>
+                  </select>
+                  {customAssigneeMode && (
+                    <input
+                      type="text"
+                      autoFocus
+                      value={customAssigneeName}
+                      onChange={(e) => setCustomAssigneeName(e.target.value)}
+                      placeholder="Enter new employee name"
+                      className="mt-2 w-full px-3 py-2 text-sm border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
