@@ -21,6 +21,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import {
+  DEFAULT_EMPLOYEES,
   IAssigneeCount,
   ITodo,
   ITodoSummary,
@@ -336,12 +337,28 @@ export default function TodosPage() {
   const totalAllEmployeesCount =
     assignees.reduce((acc, item) => acc + item.count, 0) + unassignedCount;
 
+  const assigneeCountMap = new Map<string, number>();
+  for (const item of assignees) {
+    assigneeCountMap.set(item.name, item.count);
+  }
+
+  const extraEmployees = assignees
+    .map((a) => a.name)
+    .filter((name) => !DEFAULT_EMPLOYEES.includes(name as (typeof DEFAULT_EMPLOYEES)[number]))
+    .sort((a, b) => a.localeCompare(b));
+
+  const employeeTabs: IAssigneeCount[] = [
+    ...DEFAULT_EMPLOYEES.map((name) => ({ name, count: assigneeCountMap.get(name) || 0 })),
+    ...extraEmployees.map((name) => ({ name, count: assigneeCountMap.get(name) || 0 })),
+  ];
+
   const employeeOptions = Array.from(
     new Set([
-      ...assignees.map((a) => a.name),
+      ...DEFAULT_EMPLOYEES,
+      ...extraEmployees,
       ...(formData.assignedTo.trim() ? [formData.assignedTo.trim()] : []),
     ])
-  ).sort((a, b) => a.localeCompare(b));
+  );
 
   const summaryCards: {
     key: string;
@@ -426,7 +443,7 @@ export default function TodosPage() {
           </span>
         </button>
 
-        {assignees.map((emp) => {
+        {employeeTabs.map((emp) => {
           const isActive = assigneeTab === emp.name;
           return (
             <button

@@ -61,6 +61,15 @@ export interface IAssigneeCount {
   count: number;
 }
 
+export const DEFAULT_EMPLOYEES = [
+  'Raushan Narayan',
+  'Praveen Kumar',
+  'Md Sahab',
+  'Kunjan Jaiswal',
+  'Vikram Jha',
+  'Vinay Jee',
+] as const;
+
 export const isValidStatus = (value: unknown): value is TodoStatus =>
   typeof value === 'string' && TODO_STATUSES.includes(value as TodoStatus);
 
