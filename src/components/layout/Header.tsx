@@ -1,27 +1,6 @@
-'use client';
-
-import { useState, useEffect } from 'react';
-import { Database, RefreshCw, ListTodo } from 'lucide-react';
-import { fetchHealth, HealthResponse } from '@/lib/api';
+import { ListTodo } from 'lucide-react';
 
 export function Header() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const checkStatus = async () => {
-    setLoading(true);
-    const data = await fetchHealth();
-    setHealth(data);
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    // Check once on load instead of polling every 30s (saves Vercel & MongoDB requests)
-    checkStatus();
-  }, []);
-
-  const isConnected = health?.database?.isConnected;
-
   return (
     <header className="h-12 sm:h-14 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-20">
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -38,44 +17,9 @@ export function Header() {
         </div>
       </div>
 
-      {/* MongoDB Atlas Status Indicator */}
-      <button
-        type="button"
-        onClick={checkStatus}
-        title="Click to check MongoDB status"
-        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors shrink-0 ${
-          isConnected
-            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-            : 'bg-amber-50 text-amber-700 border-amber-200'
-        }`}
-      >
-        <Database className="h-3 w-3 shrink-0" />
-        <span className="flex items-center gap-1">
-          <span
-            className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-              isConnected ? 'bg-emerald-500' : 'bg-amber-500'
-            }`}
-          />
-          {loading ? (
-            <span className="flex items-center gap-1">
-              <span className="hidden sm:inline">Checking...</span>
-              <RefreshCw className="h-2.5 w-2.5 animate-spin" />
-            </span>
-          ) : isConnected ? (
-            <>
-              <span className="sm:hidden">Connected</span>
-              <span className="hidden sm:inline">
-                MongoDB Connected ({health?.database.name || 'ranjan_scientific'})
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="sm:hidden">Offline</span>
-              <span className="hidden sm:inline">MongoDB Disconnected (Retry)</span>
-            </>
-          )}
-        </span>
-      </button>
+      <span className="text-xs sm:text-sm font-semibold text-slate-700 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 whitespace-nowrap shrink-0">
+        Ranjan Scientific Trader
+      </span>
     </header>
   );
 }
