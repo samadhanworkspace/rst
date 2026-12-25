@@ -16,7 +16,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased flex flex-col">
         <Header />
-        <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-3 py-3 sm:px-5 sm:py-4 lg:px-6 max-w-[1400px] w-full mx-auto">
           {children}
         </main>
       </body>

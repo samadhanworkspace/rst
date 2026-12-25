@@ -23,14 +23,18 @@ export function Header() {
   const isConnected = health?.database?.isConnected;
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-20">
-      <div className="flex items-center gap-3">
-        <div className="h-9 w-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
-          <ListTodo className="h-5 w-5" />
+    <header className="h-12 sm:h-14 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-20">
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <ListTodo className="h-4 w-4" />
         </div>
-        <div>
-          <h2 className="text-base font-bold text-slate-900 leading-tight">To-Do Manager</h2>
-          <p className="text-[11px] text-slate-500">Task Status &amp; Remarks Tracker</p>
+        <div className="min-w-0">
+          <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">
+            To-Do Manager
+          </h2>
+          <p className="hidden sm:block text-[10px] text-slate-500 leading-tight">
+            Task Status &amp; Remarks Tracker
+          </p>
         </div>
       </div>
 
@@ -39,27 +43,36 @@ export function Header() {
         type="button"
         onClick={checkStatus}
         title="Click to check MongoDB status"
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors shrink-0 ${
           isConnected
             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
             : 'bg-amber-50 text-amber-700 border-amber-200'
         }`}
       >
-        <Database className="h-3.5 w-3.5" />
-        <span className="flex items-center gap-1.5">
+        <Database className="h-3 w-3 shrink-0" />
+        <span className="flex items-center gap-1">
           <span
-            className={`h-2 w-2 rounded-full ${
+            className={`h-1.5 w-1.5 rounded-full shrink-0 ${
               isConnected ? 'bg-emerald-500' : 'bg-amber-500'
             }`}
           />
           {loading ? (
             <span className="flex items-center gap-1">
-              Checking... <RefreshCw className="h-3 w-3 animate-spin" />
+              <span className="hidden sm:inline">Checking...</span>
+              <RefreshCw className="h-2.5 w-2.5 animate-spin" />
             </span>
           ) : isConnected ? (
-            `MongoDB Connected (${health?.database.name || 'ranjan_scientific'})`
+            <>
+              <span className="sm:hidden">Connected</span>
+              <span className="hidden sm:inline">
+                MongoDB Connected ({health?.database.name || 'ranjan_scientific'})
+              </span>
+            </>
           ) : (
-            'MongoDB Disconnected (Click to retry)'
+            <>
+              <span className="sm:hidden">Offline</span>
+              <span className="hidden sm:inline">MongoDB Disconnected (Retry)</span>
+            </>
           )}
         </span>
       </button>

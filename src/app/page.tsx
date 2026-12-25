@@ -61,7 +61,6 @@ function formatDateTime(value?: string | Date) {
   return d.toLocaleString('en-IN', {
     day: '2-digit',
     month: 'short',
-    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -74,7 +73,6 @@ function formatDateOnly(value?: string | Date) {
   return d.toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
-    year: 'numeric',
   });
 }
 
@@ -304,7 +302,7 @@ export default function TodosPage() {
       }
 
       setStatusTodo(null);
-      showNotice('success', 'Status & remark updated in MongoDB.');
+      showNotice('success', 'Status & remark updated.');
       await loadTodos();
     } catch {
       showNotice('error', 'Network error while updating status.');
@@ -365,33 +363,31 @@ export default function TodosPage() {
     label: string;
     count: number;
     color: string;
+    dot: string;
     icon: React.ElementType;
   }[] = [
-    { key: 'all', label: 'All Tasks', count: summary.total, color: 'text-slate-700', icon: ListTodo },
-    { key: 'pending', label: 'Pending', count: summary.pending, color: 'text-amber-600', icon: Clock },
-    { key: 'in_progress', label: 'In Progress', count: summary.in_progress, color: 'text-blue-600', icon: PlayCircle },
-    { key: 'on_hold', label: 'On Hold', count: summary.on_hold, color: 'text-purple-600', icon: PauseCircle },
-    { key: 'completed', label: 'Completed', count: summary.completed, color: 'text-emerald-600', icon: CheckCircle2 },
+    { key: 'all', label: 'All', count: summary.total, color: 'text-slate-700', dot: 'bg-slate-400', icon: ListTodo },
+    { key: 'pending', label: 'Pending', count: summary.pending, color: 'text-amber-600', dot: 'bg-amber-500', icon: Clock },
+    { key: 'in_progress', label: 'In Progress', count: summary.in_progress, color: 'text-blue-600', dot: 'bg-blue-500', icon: PlayCircle },
+    { key: 'on_hold', label: 'On Hold', count: summary.on_hold, color: 'text-purple-600', dot: 'bg-purple-500', icon: PauseCircle },
+    { key: 'completed', label: 'Completed', count: summary.completed, color: 'text-emerald-600', dot: 'bg-emerald-500', icon: CheckCircle2 },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2.5">
-            <ListTodo className="h-6 w-6 text-blue-600" />
-            To-Do &amp; Work Tracking
+    <div className="space-y-3">
+      {/* Compact Header Row */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-1.5 truncate">
+            <ListTodo className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 shrink-0" />
+            <span>To-Do &amp; Work Tracking</span>
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Track tasks, update work status with remarks, and view complete history synced with MongoDB Atlas.
-          </p>
         </div>
         <button
           onClick={handleOpenAddModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-sm transition-colors"
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium shadow-sm transition-colors shrink-0"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           New Task
         </button>
       </div>
@@ -399,41 +395,41 @@ export default function TodosPage() {
       {/* Feedback Banner */}
       {feedback && (
         <div
-          className={`flex items-center justify-between px-4 py-3 rounded-lg border text-sm font-medium ${
+          className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs font-medium ${
             feedback.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
               : 'bg-rose-50 text-rose-800 border-rose-200'
           }`}
         >
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-1.5">
             {feedback.type === 'success' ? (
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
             ) : (
-              <AlertCircle className="h-4 w-4" />
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             )}
             {feedback.message}
           </span>
           <button onClick={() => setFeedback(null)} className="opacity-70 hover:opacity-100">
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
-      {/* Employee (assignedTo) Tabs */}
-      <div className="bg-white border border-slate-200 rounded-xl p-2 flex items-center gap-1.5 overflow-x-auto">
+      {/* Compact Employee (assignedTo) Tabs */}
+      <div className="bg-white border border-slate-200 rounded-lg p-1.5 flex items-center gap-1 overflow-x-auto">
         <button
           type="button"
           onClick={() => setAssigneeTab('all')}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
             assigneeTab === 'all'
               ? 'bg-blue-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          <User className="h-3.5 w-3.5" />
-          All Employees
+          <User className="h-3 w-3" />
+          All
           <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+            className={`px-1.5 py-0.2 rounded-full text-[10px] leading-4 ${
               assigneeTab === 'all'
                 ? 'bg-blue-500 text-white'
                 : 'bg-slate-100 text-slate-600'
@@ -450,7 +446,7 @@ export default function TodosPage() {
               key={emp.name}
               type="button"
               onClick={() => setAssigneeTab(emp.name)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
                 isActive
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100'
@@ -458,7 +454,7 @@ export default function TodosPage() {
             >
               <span>{emp.name}</span>
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                className={`px-1.5 rounded-full text-[10px] leading-4 ${
                   isActive ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'
                 }`}
               >
@@ -472,7 +468,7 @@ export default function TodosPage() {
           <button
             type="button"
             onClick={() => setAssigneeTab('__unassigned__')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
               assigneeTab === '__unassigned__'
                 ? 'bg-slate-700 text-white shadow-sm'
                 : 'text-slate-500 hover:bg-slate-100'
@@ -480,7 +476,7 @@ export default function TodosPage() {
           >
             <span>Unassigned</span>
             <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+              className={`px-1.5 rounded-full text-[10px] leading-4 ${
                 assigneeTab === '__unassigned__'
                   ? 'bg-slate-600 text-white'
                   : 'bg-slate-100 text-slate-500'
@@ -492,8 +488,8 @@ export default function TodosPage() {
         )}
       </div>
 
-      {/* Summary Cards (Click to filter) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      {/* Compact Summary Cards (Click to filter) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
         {summaryCards.map((card) => {
           const Icon = card.icon;
           const active = statusFilter === card.key;
@@ -501,224 +497,340 @@ export default function TodosPage() {
             <button
               key={card.key}
               onClick={() => setStatusFilter(card.key)}
-              className={`text-left p-4 rounded-xl border transition-all bg-white ${
+              className={`flex items-center justify-between px-3 py-2 rounded-lg border transition-all bg-white ${
                 active
-                  ? 'border-blue-500 ring-2 ring-blue-100 shadow-sm'
+                  ? 'border-blue-500 ring-1 ring-blue-200 shadow-sm'
                   : 'border-slate-200 hover:border-slate-300'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">{card.label}</span>
-                <Icon className={`h-4 w-4 ${card.color}`} />
-              </div>
-              <p className="text-2xl font-bold text-slate-900 mt-1">{card.count}</p>
+              <span className="flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-600 truncate">
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${card.color}`} />
+                {card.label}
+              </span>
+              <span className={`text-base sm:text-lg font-bold leading-none ${card.color}`}>
+                {card.count}
+              </span>
             </button>
           );
         })}
       </div>
 
-      {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      {/* Compact Filter Bar */}
+      <div className="bg-white border border-slate-200 rounded-lg p-2 flex flex-col sm:flex-row gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by task ID, title, remark, assignee, or ref..."
-            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Search ID, title, remark, ref..."
+            className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="all">All Statuses</option>
-          {TODO_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {TODO_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </select>
-        <select
-          value={priorityFilter}
-          onChange={(e) => setPriorityFilter(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="all">All Priorities</option>
-          {TODO_PRIORITIES.map((p) => (
-            <option key={p} value={p}>
-              {TODO_PRIORITY_LABELS[p]} Priority
-            </option>
-          ))}
-        </select>
+        <div className="grid grid-cols-2 sm:flex gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="all">All Statuses</option>
+            {TODO_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {TODO_STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+          <select
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="all">All Priorities</option>
+            {TODO_PRIORITIES.map((p) => (
+              <option key={p} value={p}>
+                {TODO_PRIORITY_LABELS[p]}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      {/* Tasks Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+      {/* Tasks List Container */}
+      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-slate-500 gap-2 text-sm">
-            <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
-            Loading tasks from MongoDB Atlas...
+          <div className="flex items-center justify-center py-10 text-slate-500 gap-2 text-xs">
+            <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+            Loading tasks...
           </div>
         ) : todos.length === 0 ? (
-          <div className="text-center py-16 px-4">
-            <ListTodo className="h-10 w-10 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-sm font-semibold text-slate-800">No tasks found</h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Create your first task to start tracking work status and remarks.
+          <div className="text-center py-10 px-4">
+            <ListTodo className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+            <h3 className="text-xs font-semibold text-slate-800">No tasks found</h3>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Create a task to start tracking status and remarks.
             </p>
             <button
               onClick={handleOpenAddModal}
-              className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+              className="mt-3 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
             >
               <Plus className="h-3.5 w-3.5" />
               Create Task
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Task</th>
-                  <th className="px-4 py-3 font-semibold">Priority</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Latest Remark</th>
-                  <th className="px-4 py-3 font-semibold">Meta</th>
-                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {todos.map((todo) => {
-                  const StatusIcon = STATUS_ICONS[todo.status] || Clock;
-                  return (
-                    <tr key={todo._id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-4 py-3.5 align-top max-w-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+          <>
+            {/* Desktop / Tablet Compact Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-2.5 py-2 font-semibold whitespace-nowrap w-20">ID</th>
+                    <th className="px-2.5 py-2 font-semibold">Task</th>
+                    <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Assigned To</th>
+                    <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Priority</th>
+                    <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Status</th>
+                    <th className="px-2.5 py-2 font-semibold">Latest Remark</th>
+                    <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Due</th>
+                    <th className="px-2.5 py-2 font-semibold text-right whitespace-nowrap">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {todos.map((todo) => {
+                    const StatusIcon = STATUS_ICONS[todo.status] || Clock;
+                    return (
+                      <tr key={todo._id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="px-2.5 py-2 align-middle whitespace-nowrap">
+                          <span className="text-[11px] font-mono font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
                             {todo.todoNo}
                           </span>
+                        </td>
+                        <td className="px-2.5 py-2 align-middle max-w-[260px]">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className="font-semibold text-slate-900 truncate"
+                              title={todo.title}
+                            >
+                              {todo.title}
+                            </span>
+                            {todo.relatedRef && (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded shrink-0">
+                                <Tag className="h-2.5 w-2.5" />
+                                {todo.relatedRef}
+                              </span>
+                            )}
+                          </div>
+                          {todo.description && (
+                            <p
+                              className="text-[11px] text-slate-500 truncate mt-0.5"
+                              title={todo.description}
+                            >
+                              {todo.description}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-2.5 py-2 align-middle whitespace-nowrap text-slate-700">
+                          {todo.assignedTo ? (
+                            <span className="inline-flex items-center gap-1">
+                              <User className="h-3 w-3 text-slate-400" />
+                              {todo.assignedTo}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">-</span>
+                          )}
+                        </td>
+                        <td className="px-2.5 py-2 align-middle whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                              PRIORITY_BADGE_STYLES[todo.priority]
+                            }`}
+                          >
+                            {TODO_PRIORITY_LABELS[todo.priority]}
+                          </span>
+                        </td>
+                        <td className="px-2.5 py-2 align-middle whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                              STATUS_BADGE_STYLES[todo.status]
+                            }`}
+                          >
+                            <StatusIcon className="h-3 w-3" />
+                            {TODO_STATUS_LABELS[todo.status]}
+                          </span>
+                        </td>
+                        <td className="px-2.5 py-2 align-middle max-w-[260px]">
+                          <p
+                            className="text-slate-700 truncate"
+                            title={todo.latestRemark || ''}
+                          >
+                            {todo.latestRemark || '-'}
+                          </p>
+                          <p className="text-[10px] text-slate-400 whitespace-nowrap">
+                            {formatDateTime(todo.updatedAt)} &bull; {todo.statusHistory?.length || 0} log
+                          </p>
+                        </td>
+                        <td className="px-2.5 py-2 align-middle whitespace-nowrap text-[11px] text-slate-600">
+                          {formatDateOnly(todo.dueDate)}
+                        </td>
+                        <td className="px-2.5 py-2 align-middle text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-0.5">
+                            <button
+                              onClick={() => handleOpenStatusModal(todo)}
+                              title="Update Status & Remark"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-medium transition-colors"
+                            >
+                              <MessageSquarePlus className="h-3 w-3" />
+                              Update
+                            </button>
+                            <button
+                              onClick={() => setHistoryTodo(todo)}
+                              title="View History"
+                              className="p-1 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                            >
+                              <History className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleOpenEditModal(todo)}
+                              title="Edit Task"
+                              className="p-1 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteTodo(todo)}
+                              title="Delete Task"
+                              className="p-1 rounded text-rose-500 hover:bg-rose-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Compact Card List */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {todos.map((todo) => {
+                const StatusIcon = STATUS_ICONS[todo.status] || Clock;
+                return (
+                  <div key={todo._id} className="p-3 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-mono font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                            {todo.todoNo}
+                          </span>
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${
+                              PRIORITY_BADGE_STYLES[todo.priority]
+                            }`}
+                          >
+                            {TODO_PRIORITY_LABELS[todo.priority]}
+                          </span>
                           {todo.relatedRef && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
-                              <Tag className="h-3 w-3" />
+                            <span className="inline-flex items-center gap-0.5 text-[10px] text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
+                              <Tag className="h-2.5 w-2.5" />
                               {todo.relatedRef}
                             </span>
                           )}
                         </div>
-                        <p className="font-semibold text-slate-900 mt-1">{todo.title}</p>
-                        {todo.description && (
-                          <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
-                            {todo.description}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5 align-top whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${
-                            PRIORITY_BADGE_STYLES[todo.priority]
-                          }`}
-                        >
-                          {TODO_PRIORITY_LABELS[todo.priority]}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 align-top whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
-                            STATUS_BADGE_STYLES[todo.status]
-                          }`}
-                        >
-                          <StatusIcon className="h-3.5 w-3.5" />
-                          {TODO_STATUS_LABELS[todo.status]}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 align-top max-w-xs">
-                        <p className="text-xs text-slate-700 whitespace-pre-wrap">
-                          {todo.latestRemark || '-'}
+                        <p className="text-xs font-semibold text-slate-900 mt-1 break-words">
+                          {todo.title}
                         </p>
-                        <p className="text-[11px] text-slate-400 mt-1">
-                          Updated: {formatDateTime(todo.updatedAt)}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5 align-top whitespace-nowrap text-xs text-slate-500 space-y-1">
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0 ${
+                          STATUS_BADGE_STYLES[todo.status]
+                        }`}
+                      >
+                        <StatusIcon className="h-2.5 w-2.5" />
+                        {TODO_STATUS_LABELS[todo.status]}
+                      </span>
+                    </div>
+
+                    {todo.latestRemark && (
+                      <p className="text-[11px] text-slate-600 bg-slate-50 rounded px-2 py-1 line-clamp-2">
+                        {todo.latestRemark}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-slate-500 min-w-0">
                         {todo.assignedTo && (
-                          <div className="flex items-center gap-1.5">
-                            <User className="h-3.5 w-3.5 text-slate-400" />
-                            <span>{todo.assignedTo}</span>
-                          </div>
+                          <span className="inline-flex items-center gap-1">
+                            <User className="h-2.5 w-2.5 text-slate-400" />
+                            {todo.assignedTo}
+                          </span>
                         )}
                         {todo.dueDate && (
-                          <div className="flex items-center gap-1.5">
-                            <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                            <span>Due: {formatDateOnly(todo.dueDate)}</span>
-                          </div>
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="h-2.5 w-2.5 text-slate-400" />
+                            {formatDateOnly(todo.dueDate)}
+                          </span>
                         )}
-                        <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                          <History className="h-3 w-3" />
-                          <span>{todo.statusHistory?.length || 0} updates</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 align-top text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            onClick={() => handleOpenStatusModal(todo)}
-                            title="Update Status & Remark"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium transition-colors"
-                          >
-                            <MessageSquarePlus className="h-3.5 w-3.5" />
-                            Update
-                          </button>
-                          <button
-                            onClick={() => setHistoryTodo(todo)}
-                            title="View Status History"
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
-                          >
-                            <History className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleOpenEditModal(todo)}
-                            title="Edit Task"
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
-                          >
-                            <Edit2 className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteTodo(todo)}
-                            title="Delete Task"
-                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition-colors"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        <span>{formatDateTime(todo.updatedAt)}</span>
+                      </div>
+
+                      <div className="inline-flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={() => handleOpenStatusModal(todo)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold"
+                        >
+                          <MessageSquarePlus className="h-3 w-3" />
+                          Update
+                        </button>
+                        <button
+                          onClick={() => setHistoryTodo(todo)}
+                          title="History"
+                          className="p-1 rounded text-slate-500 hover:bg-slate-100"
+                        >
+                          <History className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleOpenEditModal(todo)}
+                          title="Edit"
+                          className="p-1 rounded text-slate-500 hover:bg-slate-100"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteTodo(todo)}
+                          title="Delete"
+                          className="p-1 rounded text-rose-500 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
 
       {/* Add / Edit Task Modal */}
       {showFormModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-              <h2 className="text-lg font-semibold text-slate-900">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-slate-200">
+              <h2 className="text-sm sm:text-base font-semibold text-slate-900">
                 {editingTodo ? `Edit Task (${editingTodo.todoNo})` : 'Create New Task'}
               </h2>
               <button
                 onClick={() => setShowFormModal(false)}
                 className="p-1 text-slate-400 hover:text-slate-700"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleSaveTodo} className="p-6 space-y-4">
+            <form onSubmit={handleSaveTodo} className="p-4 sm:p-5 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-[11px] font-medium text-slate-700 mb-1">
                   Task Title <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -727,12 +839,12 @@ export default function TodosPage() {
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="e.g., Follow up with vendor for quotation"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-[11px] font-medium text-slate-700 mb-1">
                   Description
                 </label>
                 <textarea
@@ -740,19 +852,21 @@ export default function TodosPage() {
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Details about the work..."
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Priority</label>
+                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    Priority
+                  </label>
                   <select
                     value={formData.priority}
                     onChange={(e) =>
                       setFormData({ ...formData, priority: e.target.value as TodoPriority })
                     }
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     {TODO_PRIORITIES.map((p) => (
                       <option key={p} value={p}>
@@ -764,7 +878,7 @@ export default function TodosPage() {
 
                 {!editingTodo ? (
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
                       Initial Status
                     </label>
                     <select
@@ -772,7 +886,7 @@ export default function TodosPage() {
                       onChange={(e) =>
                         setFormData({ ...formData, status: e.target.value as TodoStatus })
                       }
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       {TODO_STATUSES.map((s) => (
                         <option key={s} value={s}>
@@ -783,22 +897,22 @@ export default function TodosPage() {
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
                       Due Date
                     </label>
                     <input
                       type="date"
                       value={formData.dueDate}
                       onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
                     Assigned To
                   </label>
                   <select
@@ -814,7 +928,7 @@ export default function TodosPage() {
                         setFormData({ ...formData, assignedTo: val });
                       }
                     }}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">-- Unassigned --</option>
                     {employeeOptions.map((name) => (
@@ -831,12 +945,12 @@ export default function TodosPage() {
                       value={customAssigneeName}
                       onChange={(e) => setCustomAssigneeName(e.target.value)}
                       placeholder="Enter new employee name"
-                      className="mt-2 w-full px-3 py-2 text-sm border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="mt-2 w-full px-3 py-1.5 text-xs sm:text-sm border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
                     Related Ref (optional)
                   </label>
                   <input
@@ -844,25 +958,27 @@ export default function TodosPage() {
                     value={formData.relatedRef}
                     onChange={(e) => setFormData({ ...formData, relatedRef: e.target.value })}
                     placeholder="e.g., PO-104"
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
 
               {!editingTodo && (
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Due Date</label>
+                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    Due Date
+                  </label>
                   <input
                     type="date"
                     value={formData.dueDate}
                     onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-[11px] font-medium text-slate-700 mb-1">
                   {editingTodo ? 'Add Remark (optional)' : 'Initial Remark (optional)'}
                 </label>
                 <textarea
@@ -872,7 +988,7 @@ export default function TodosPage() {
                   placeholder={
                     editingTodo ? 'Add a note about this edit...' : 'Default: Task created'
                   }
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
@@ -880,16 +996,16 @@ export default function TodosPage() {
                 <button
                   type="button"
                   onClick={() => setShowFormModal(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                  className="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-60"
                 >
-                  {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {editingTodo ? 'Save Changes' : 'Create Task'}
                 </button>
               </div>
@@ -900,25 +1016,27 @@ export default function TodosPage() {
 
       {/* Update Status & Remark Modal */}
       {statusTodo && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900">Update Status &amp; Remark</h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-slate-200">
+              <div className="min-w-0 pr-2">
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+                  Update Status &amp; Remark
+                </h2>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   {statusTodo.todoNo} &bull; {statusTodo.title}
                 </p>
               </div>
               <button
                 onClick={() => setStatusTodo(null)}
-                className="p-1 text-slate-400 hover:text-slate-700"
+                className="p-1 text-slate-400 hover:text-slate-700 shrink-0"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleUpdateStatus} className="p-6 space-y-4">
+            <form onSubmit={handleUpdateStatus} className="p-4 sm:p-5 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-[11px] font-medium text-slate-700 mb-1">
                   New Status <span className="text-rose-500">*</span>
                 </label>
                 <select
@@ -926,7 +1044,7 @@ export default function TodosPage() {
                   onChange={(e) =>
                     setStatusForm({ ...statusForm, status: e.target.value as TodoStatus })
                   }
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {TODO_STATUSES.map((s) => (
                     <option key={s} value={s}>
@@ -937,7 +1055,7 @@ export default function TodosPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-[11px] font-medium text-slate-700 mb-1">
                   Remark <span className="text-rose-500">*</span>
                 </label>
                 <textarea
@@ -946,12 +1064,12 @@ export default function TodosPage() {
                   value={statusForm.remark}
                   onChange={(e) => setStatusForm({ ...statusForm, remark: e.target.value })}
                   placeholder="Write what happened or next action..."
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-[11px] font-medium text-slate-700 mb-1">
                   Updated By
                 </label>
                 <input
@@ -959,7 +1077,7 @@ export default function TodosPage() {
                   value={statusForm.updatedBy}
                   onChange={(e) => setStatusForm({ ...statusForm, updatedBy: e.target.value })}
                   placeholder="Admin"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
@@ -967,17 +1085,17 @@ export default function TodosPage() {
                 <button
                   type="button"
                   onClick={() => setStatusTodo(null)}
-                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                  className="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={updatingStatus}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-60"
                 >
-                  {updatingStatus && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Save Status Update
+                  {updatingStatus && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Save Update
                 </button>
               </div>
             </form>
@@ -987,38 +1105,38 @@ export default function TodosPage() {
 
       {/* Status History Modal */}
       {historyTodo && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                  <History className="h-5 w-5 text-blue-600" />
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[88vh] flex flex-col">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-slate-200">
+              <div className="min-w-0 pr-2">
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-1.5">
+                  <History className="h-4 w-4 text-blue-600 shrink-0" />
                   Status &amp; Remark History
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   {historyTodo.todoNo} &bull; {historyTodo.title}
                 </p>
               </div>
               <button
                 onClick={() => setHistoryTodo(null)}
-                className="p-1 text-slate-400 hover:text-slate-700"
+                className="p-1 text-slate-400 hover:text-slate-700 shrink-0"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="p-6 overflow-y-auto space-y-4">
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-3">
               {!historyTodo.statusHistory || historyTodo.statusHistory.length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-6">No history recorded yet.</p>
+                <p className="text-xs text-slate-500 text-center py-6">No history recorded yet.</p>
               ) : (
                 [...historyTodo.statusHistory].reverse().map((entry, idx) => (
                   <div
                     key={entry._id || idx}
-                    className="relative pl-5 border-l-2 border-slate-200 pb-1"
+                    className="relative pl-4 border-l-2 border-slate-200 pb-0.5"
                   >
                     <span className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-blue-600" />
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${
                           STATUS_BADGE_STYLES[entry.status]
                         }`}
                       >
@@ -1027,21 +1145,21 @@ export default function TodosPage() {
                       <span className="text-[11px] text-slate-500 font-medium">
                         by {entry.updatedBy || 'Admin'}
                       </span>
-                      <span className="text-[11px] text-slate-400 ml-auto">
+                      <span className="text-[10px] text-slate-400 sm:ml-auto">
                         {formatDateTime(entry.updatedAt)}
                       </span>
                     </div>
-                    <p className="text-sm text-slate-700 mt-1.5 whitespace-pre-wrap">
+                    <p className="text-xs text-slate-700 mt-1 whitespace-pre-wrap">
                       {entry.remark}
                     </p>
                   </div>
                 ))
               )}
             </div>
-            <div className="px-6 py-3 border-t border-slate-200 flex justify-end">
+            <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 flex justify-end">
               <button
                 onClick={() => setHistoryTodo(null)}
-                className="px-4 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
               >
                 Close
               </button>
