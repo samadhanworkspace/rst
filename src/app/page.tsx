@@ -135,6 +135,9 @@ export default function TodosPage() {
   // History modal
   const [historyTodo, setHistoryTodo] = useState<ITodo | null>(null);
 
+  // Task Details modal (click row to view)
+  const [detailTodo, setDetailTodo] = useState<ITodo | null>(null);
+
   const showNotice = (type: 'success' | 'error', message: string) => {
     setFeedback({ type, message });
     setTimeout(() => {
@@ -598,7 +601,11 @@ export default function TodosPage() {
                   {todos.map((todo) => {
                     const StatusIcon = STATUS_ICONS[todo.status] || Clock;
                     return (
-                      <tr key={todo._id} className="hover:bg-slate-50/80 transition-colors">
+                      <tr
+                        key={todo._id}
+                        onClick={() => setDetailTodo(todo)}
+                        className="hover:bg-blue-50/40 cursor-pointer transition-colors"
+                      >
                         <td className="px-2.5 py-2 align-middle whitespace-nowrap">
                           <span className="text-[11px] font-mono font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
                             {todo.todoNo}
@@ -671,7 +678,10 @@ export default function TodosPage() {
                         <td className="px-2.5 py-2 align-middle whitespace-nowrap text-[11px] text-slate-600">
                           {formatDateOnly(todo.dueDate)}
                         </td>
-                        <td className="px-2.5 py-2 align-middle text-right whitespace-nowrap">
+                        <td
+                          className="px-2.5 py-2 align-middle text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <div className="inline-flex items-center gap-0.5">
                             <button
                               onClick={() => handleOpenStatusModal(todo)}
@@ -716,7 +726,11 @@ export default function TodosPage() {
               {todos.map((todo) => {
                 const StatusIcon = STATUS_ICONS[todo.status] || Clock;
                 return (
-                  <div key={todo._id} className="p-3 space-y-2">
+                  <div
+                    key={todo._id}
+                    onClick={() => setDetailTodo(todo)}
+                    className="p-3 space-y-2 hover:bg-blue-50/40 cursor-pointer transition-colors"
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -774,7 +788,10 @@ export default function TodosPage() {
                         <span>{formatDateTime(todo.updatedAt)}</span>
                       </div>
 
-                      <div className="inline-flex items-center gap-1 shrink-0">
+                      <div
+                        className="inline-flex items-center gap-1 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <button
                           onClick={() => handleOpenStatusModal(todo)}
                           className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold"
@@ -1099,6 +1116,195 @@ export default function TodosPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Task Details Modal (Click Row) */}
+      {detailTodo && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 sm:p-4"
+          onClick={() => setDetailTodo(null)}
+        >
+          <div
+            className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2 px-4 sm:px-5 py-3 border-b border-slate-200">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-mono font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                    {detailTodo.todoNo}
+                  </span>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                      PRIORITY_BADGE_STYLES[detailTodo.priority]
+                    }`}
+                  >
+                    {TODO_PRIORITY_LABELS[detailTodo.priority]}
+                  </span>
+                  {(() => {
+                    const StatusIcon = STATUS_ICONS[detailTodo.status] || Clock;
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                          STATUS_BADGE_STYLES[detailTodo.status]
+                        }`}
+                      >
+                        <StatusIcon className="h-3 w-3" />
+                        {TODO_STATUS_LABELS[detailTodo.status]}
+                      </span>
+                    );
+                  })()}
+                </div>
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 mt-1.5 break-words">
+                  {detailTodo.title}
+                </h2>
+              </div>
+              <button
+                onClick={() => setDetailTodo(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
+              {/* Description */}
+              <div>
+                <p className="text-[10px] uppercase tracking-wide font-semibold text-slate-400 mb-1">
+                  Description
+                </p>
+                <p className="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap break-words bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
+                  {detailTodo.description?.trim() ? detailTodo.description : 'No description provided.'}
+                </p>
+              </div>
+
+              {/* Meta Grid */}
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold">
+                    Assigned To
+                  </p>
+                  <p className="text-slate-800 font-medium mt-0.5 flex items-center gap-1">
+                    <User className="h-3 w-3 text-slate-400 shrink-0" />
+                    <span className="truncate">{detailTodo.assignedTo || 'Unassigned'}</span>
+                  </p>
+                </div>
+                <div className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold">
+                    Related Ref
+                  </p>
+                  <p className="text-slate-800 font-medium mt-0.5 flex items-center gap-1">
+                    <Tag className="h-3 w-3 text-slate-400 shrink-0" />
+                    <span className="truncate">{detailTodo.relatedRef || '-'}</span>
+                  </p>
+                </div>
+                <div className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold">
+                    Due Date
+                  </p>
+                  <p className="text-slate-800 font-medium mt-0.5 flex items-center gap-1">
+                    <Calendar className="h-3 w-3 text-slate-400 shrink-0" />
+                    <span>{formatDateOnly(detailTodo.dueDate)}</span>
+                  </p>
+                </div>
+                <div className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold">
+                    Last Updated
+                  </p>
+                  <p className="text-slate-800 font-medium mt-0.5">
+                    {formatDateTime(detailTodo.updatedAt)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Latest Remark */}
+              <div>
+                <p className="text-[10px] uppercase tracking-wide font-semibold text-slate-400 mb-1">
+                  Latest Remark
+                </p>
+                <p className="text-xs sm:text-sm text-slate-800 whitespace-pre-wrap break-words bg-blue-50/60 border border-blue-100 rounded-lg px-3 py-2">
+                  {detailTodo.latestRemark || '-'}
+                </p>
+              </div>
+
+              {/* Status & Remark History */}
+              <div>
+                <p className="text-[10px] uppercase tracking-wide font-semibold text-slate-400 mb-2 flex items-center gap-1">
+                  <History className="h-3 w-3" />
+                  Status History ({detailTodo.statusHistory?.length || 0})
+                </p>
+                {!detailTodo.statusHistory || detailTodo.statusHistory.length === 0 ? (
+                  <p className="text-xs text-slate-400">No history recorded yet.</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {[...detailTodo.statusHistory].reverse().map((entry, idx) => (
+                      <div
+                        key={entry._id || idx}
+                        className="relative pl-4 border-l-2 border-slate-200 pb-0.5"
+                      >
+                        <span className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-blue-600" />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${
+                              STATUS_BADGE_STYLES[entry.status]
+                            }`}
+                          >
+                            {TODO_STATUS_LABELS[entry.status]}
+                          </span>
+                          <span className="text-[11px] text-slate-500 font-medium">
+                            by {entry.updatedBy || 'Admin'}
+                          </span>
+                          <span className="text-[10px] text-slate-400 sm:ml-auto">
+                            {formatDateTime(entry.updatedAt)}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-700 mt-1 whitespace-pre-wrap break-words">
+                          {entry.remark}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] text-slate-400">
+                Created: {formatDateTime(detailTodo.createdAt)}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => {
+                    const task = detailTodo;
+                    setDetailTodo(null);
+                    handleOpenStatusModal(task);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+                >
+                  <MessageSquarePlus className="h-3.5 w-3.5" />
+                  Update Status
+                </button>
+                <button
+                  onClick={() => {
+                    const task = detailTodo;
+                    setDetailTodo(null);
+                    handleOpenEditModal(task);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium"
+                >
+                  <Edit2 className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+                <button
+                  onClick={() => setDetailTodo(null)}
+                  className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
