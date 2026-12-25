@@ -16,9 +16,8 @@ export function Header() {
   };
 
   useEffect(() => {
+    // Check once on load instead of polling every 30s (saves Vercel & MongoDB requests)
     checkStatus();
-    const interval = setInterval(checkStatus, 30000);
-    return () => clearInterval(interval);
   }, []);
 
   const isConnected = health?.database?.isConnected;
@@ -39,7 +38,7 @@ export function Header() {
       <button
         type="button"
         onClick={checkStatus}
-        title="Click to refresh MongoDB status"
+        title="Click to check MongoDB status"
         className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
           isConnected
             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -50,7 +49,7 @@ export function Header() {
         <span className="flex items-center gap-1.5">
           <span
             className={`h-2 w-2 rounded-full ${
-              isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+              isConnected ? 'bg-emerald-500' : 'bg-amber-500'
             }`}
           />
           {loading ? (
@@ -60,7 +59,7 @@ export function Header() {
           ) : isConnected ? (
             `MongoDB Connected (${health?.database.name || 'ranjan_scientific'})`
           ) : (
-            'MongoDB Disconnected'
+            'MongoDB Disconnected (Click to retry)'
           )}
         </span>
       </button>

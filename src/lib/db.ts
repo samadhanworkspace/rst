@@ -26,19 +26,30 @@ export async function connectDB(): Promise<typeof mongoose> {
     throw new Error('MONGODB_URI is not defined in environment variables.');
   }
 
-  if (cached.conn && mongoose.connection.readyState === 1) {
+  // Already connected — reuse existing socket
+  if (mongoose.connection.readyState === 1 && cached.conn) {
     return cached.conn;
+  }
+
+  // If connection was dropped/closed on a warm serverless instance, clear stale promise
+  if (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
   if (!cached.promise) {
     cached.promise = mongoose
       .connect(uri, {
         serverSelectionTimeoutMS: 8000,
+        maxPoolSize: 5,
+        minPoolSize: 0,
+        maxIdleTimeMS: 30000,
         bufferCommands: false,
       })
       .then((m) => m)
       .catch((err) => {
         cached.promise = null;
+        cached.conn = null;
         throw err;
       });
   }
