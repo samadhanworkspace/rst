@@ -1,0 +1,49 @@
+export const API_BASE_URL = '/api';
+
+export interface HealthResponse {
+  status: string;
+  service: string;
+  timestamp: string;
+  database: {
+    isConnected: boolean;
+    state: string;
+    host: string | null;
+    name: string | null;
+  };
+}
+
+export async function fetchHealth(): Promise<HealthResponse | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/health`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchTodos(params?: {
+  status?: string;
+  priority?: string;
+  search?: string;
+}) {
+  try {
+    const query = new URLSearchParams();
+    if (params?.status && params.status !== 'all') query.set('status', params.status);
+    if (params?.priority && params.priority !== 'all') query.set('priority', params.priority);
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    const qs = query.toString();
+    const res = await fetch(`${API_BASE_URL}/todos${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to fetch to-do tasks');
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    return {
+      success: false,
+      data: [],
+      summary: { total: 0, pending: 0, in_progress: 0, on_hold: 0, completed: 0 },
+    };
+  }
+}
