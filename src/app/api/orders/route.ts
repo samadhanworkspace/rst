@@ -48,8 +48,11 @@ async function getSummary(baseFilter: Record<string, unknown>): Promise<IOrderSu
   return summary;
 }
 
-async function getAssigneeCounts(): Promise<{ assignees: IAssigneeCount[]; unassignedCount: number }> {
+async function getAssigneeCounts(
+  baseFilter: Record<string, unknown>
+): Promise<{ assignees: IAssigneeCount[]; unassignedCount: number }> {
   const rows = await Order.aggregate([
+    { $match: baseFilter },
     {
       $group: {
         _id: { $trim: { input: { $ifNull: ['$assignedTo', ''] } } },
@@ -84,8 +87,10 @@ export async function GET(req: NextRequest) {
     const page = searchParams.get('page');
     const limit = searchParams.get('limit');
 
-    const filter: Record<string, unknown> = {};
-    const summaryFilter: Record<string, unknown> = {};
+    // Scope strictly to new Order Tracker documents (leaves legacy RST-SO-* docs untouched in Atlas)
+    const trackerScope: Record<string, unknown> = { status: { $in: ORDER_STATUSES } };
+    const filter: Record<string, unknown> = { ...trackerScope };
+    const summaryFilter: Record<string, unknown> = { ...trackerScope };
 
     if (assignedTo && assignedTo !== 'all') {
       if (assignedTo === '__unassigned__') {
@@ -134,7 +139,7 @@ export async function GET(req: NextRequest) {
       Order.find(filter).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limitNum).lean(),
       Order.countDocuments(filter),
       getSummary(summaryFilter),
-      getAssigneeCounts(),
+      getAssigneeCounts(trackerScope),
     ]);
 
     return NextResponse.json({

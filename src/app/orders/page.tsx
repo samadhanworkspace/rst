@@ -20,6 +20,7 @@ import {
   FileText,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
 } from 'lucide-react';
 import {
   IOrder,
@@ -688,7 +689,11 @@ export default function OrdersPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {orders.map((order) => {
-                    const StatusIcon = ORDER_STATUS_ICONS[order.status];
+                    const StatusIcon = ORDER_STATUS_ICONS[order.status] || ClipboardCheck;
+                    const badgeStyle =
+                      ORDER_STATUS_BADGE_STYLES[order.status] ||
+                      'bg-slate-100 text-slate-700 border-slate-200';
+                    const statusLabel = ORDER_STATUS_LABELS[order.status] || order.status || 'Confirmed';
                     return (
                       <tr
                         key={order._id}
@@ -733,12 +738,10 @@ export default function OrdersPage() {
                         </td>
                         <td className="px-2.5 py-2 align-middle whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                              ORDER_STATUS_BADGE_STYLES[order.status]
-                            }`}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${badgeStyle}`}
                           >
                             <StatusIcon className="h-3 w-3" />
-                            {ORDER_STATUS_LABELS[order.status]}
+                            {statusLabel}
                           </span>
                         </td>
                         <td className="px-2.5 py-2 align-middle max-w-[240px]">
@@ -798,7 +801,11 @@ export default function OrdersPage() {
             {/* Mobile Card List */}
             <div className="md:hidden divide-y divide-slate-100">
               {orders.map((order) => {
-                const StatusIcon = ORDER_STATUS_ICONS[order.status];
+                const StatusIcon = ORDER_STATUS_ICONS[order.status] || ClipboardCheck;
+                const badgeStyle =
+                  ORDER_STATUS_BADGE_STYLES[order.status] ||
+                  'bg-slate-100 text-slate-700 border-slate-200';
+                const statusLabel = ORDER_STATUS_LABELS[order.status] || order.status || 'Confirmed';
                 return (
                   <div
                     key={order._id}
@@ -828,12 +835,10 @@ export default function OrdersPage() {
                         <p className="text-[11px] text-slate-600 line-clamp-1">{order.subject}</p>
                       </div>
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0 ${
-                          ORDER_STATUS_BADGE_STYLES[order.status]
-                        }`}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0 ${badgeStyle}`}
                       >
                         <StatusIcon className="h-2.5 w-2.5" />
-                        {ORDER_STATUS_LABELS[order.status]}
+                        {statusLabel}
                       </span>
                     </div>
 
@@ -1329,15 +1334,18 @@ export default function OrdersPage() {
                     </span>
                   )}
                   {(() => {
-                    const StatusIcon = ORDER_STATUS_ICONS[detailOrder.status];
+                    const StatusIcon = ORDER_STATUS_ICONS[detailOrder.status] || ClipboardCheck;
+                    const badgeStyle =
+                      ORDER_STATUS_BADGE_STYLES[detailOrder.status] ||
+                      'bg-slate-100 text-slate-700 border-slate-200';
+                    const statusLabel =
+                      ORDER_STATUS_LABELS[detailOrder.status] || detailOrder.status || 'Confirmed';
                     return (
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
-                          ORDER_STATUS_BADGE_STYLES[detailOrder.status]
-                        }`}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${badgeStyle}`}
                       >
                         <StatusIcon className="h-3 w-3" />
-                        {ORDER_STATUS_LABELS[detailOrder.status]}
+                        {statusLabel}
                       </span>
                     );
                   })()}
@@ -1444,10 +1452,11 @@ export default function OrdersPage() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
                             className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${
-                              ORDER_STATUS_BADGE_STYLES[entry.status]
+                              ORDER_STATUS_BADGE_STYLES[entry.status] ||
+                              'bg-slate-100 text-slate-700 border-slate-200'
                             }`}
                           >
-                            {ORDER_STATUS_LABELS[entry.status]}
+                            {ORDER_STATUS_LABELS[entry.status] || entry.status || 'Updated'}
                           </span>
                           <span className="text-[11px] text-slate-500 font-medium">
                             by {entry.updatedBy || 'Admin'}
