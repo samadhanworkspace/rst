@@ -126,3 +126,46 @@ export async function fetchParties(search?: string) {
     return { success: false, count: 0, data: [] };
   }
 }
+
+export async function fetchOrders(params?: {
+  status?: string;
+  assignedTo?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}) {
+  try {
+    const query = new URLSearchParams();
+    if (params?.status && params.status !== 'all') query.set('status', params.status);
+    if (params?.assignedTo && params.assignedTo !== 'all') {
+      query.set('assignedTo', params.assignedTo);
+    }
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    const res = await fetch(`${API_BASE_URL}/orders${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to fetch orders');
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    return {
+      success: false,
+      data: [],
+      total: 0,
+      page: 1,
+      limit: params?.limit || 50,
+      totalPages: 1,
+      assignees: [],
+      unassignedCount: 0,
+      summary: {
+        total: 0,
+        confirmed: 0,
+        processing: 0,
+        partially_delivered: 0,
+        delivered: 0,
+        cancelled: 0,
+      },
+    };
+  }
+}

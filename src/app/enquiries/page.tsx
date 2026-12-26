@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import {
   FileSpreadsheet,
   Plus,
@@ -22,6 +23,7 @@ import {
   ChevronRight,
   Building2,
   FileText,
+  ShoppingBag,
 } from 'lucide-react';
 import {
   ENQUIRY_SOURCES,
@@ -469,6 +471,29 @@ export default function EnquiriesPage() {
     }
   };
 
+  const handleConvertToOrder = async (item: IEnquiry) => {
+    if (!item._id) return;
+    if (item.orderNo) {
+      showNotice('success', `Already converted to ${item.orderNo}.`);
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/enquiries/${item._id}/convert-order`, {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        showNotice('error', data?.message || 'Failed to convert enquiry to order.');
+        return;
+      }
+      if (detailItem?._id === item._id) setDetailItem(null);
+      showNotice('success', `Converted ${item.enquiryNo} → Order ${data.data?.orderNo}!`);
+      await loadEnquiries();
+    } catch {
+      showNotice('error', 'Network error while converting to order.');
+    }
+  };
+
   const handleDelete = async (item: IEnquiry) => {
     if (!item._id) return;
     const confirmed = window.confirm(`Delete "${item.enquiryNo}: ${item.customerName}"?`);
@@ -904,6 +929,26 @@ export default function EnquiriesPage() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="inline-flex items-center gap-0.5">
+                            {item.status === 'won' &&
+                              (item.orderNo ? (
+                                <Link
+                                  href="/orders"
+                                  title={`View Order ${item.orderNo}`}
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-mono font-semibold"
+                                >
+                                  <ShoppingBag className="h-3 w-3" />
+                                  {item.orderNo}
+                                </Link>
+                              ) : (
+                                <button
+                                  onClick={() => handleConvertToOrder(item)}
+                                  title="Convert to Order"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-medium"
+                                >
+                                  <ShoppingBag className="h-3 w-3" />
+                                  Order
+                                </button>
+                              ))}
                             <button
                               onClick={() => handleOpenStatusModal(item)}
                               title="Update Stage / Quote / Follow-Up"
@@ -1763,6 +1808,24 @@ export default function EnquiriesPage() {
             </div>
 
             <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-end gap-1.5">
+              {detailItem.status === 'won' &&
+                (detailItem.orderNo ? (
+                  <Link
+                    href="/orders"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5" />
+                    Order {detailItem.orderNo}
+                  </Link>
+                ) : (
+                  <button
+                    onClick={() => handleConvertToOrder(detailItem)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5" />
+                    Convert to Order
+                  </button>
+                ))}
               <button
                 onClick={() => {
                   const target = detailItem;

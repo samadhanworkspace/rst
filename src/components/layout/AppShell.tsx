@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ListTodo, FileSpreadsheet, Archive, FlaskConical, Building2 } from 'lucide-react';
+import { ListTodo, FileSpreadsheet, Archive, FlaskConical, Building2, ShoppingBag } from 'lucide-react';
 
 const NAV_ITEMS = [
   { label: 'To-Do', mobileLabel: 'To-Do', href: '/', icon: ListTodo },
   { label: 'Enquiry & Quotes', mobileLabel: 'Enquiries', href: '/enquiries', icon: FileSpreadsheet },
+  { label: 'Orders', mobileLabel: 'Orders', href: '/orders', icon: ShoppingBag },
   { label: 'Party Master', mobileLabel: 'Parties', href: '/parties', icon: Building2 },
   { label: 'Archived', mobileLabel: 'Archived', href: '/archived', icon: Archive },
 ];
@@ -91,7 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-1px_6px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-4 h-14">
+        <div className="grid grid-cols-5 h-14">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isRouteActive(pathname, item.href);

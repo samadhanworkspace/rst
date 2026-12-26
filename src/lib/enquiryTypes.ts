@@ -87,6 +87,10 @@ export interface IEnquiry {
   poNumber?: string;
   poDate?: string | Date;
 
+  // Converted Order link
+  orderId?: string;
+  orderNo?: string;
+
   assignedTo?: string;
   status: EnquiryStatus;
   latestRemark?: string;

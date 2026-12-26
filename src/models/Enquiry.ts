@@ -123,6 +123,16 @@ const EnquirySchema = new Schema<EnquiryDocument>(
     poDate: {
       type: Date,
     },
+    orderId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    orderNo: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     assignedTo: {
       type: String,
       trim: true,
