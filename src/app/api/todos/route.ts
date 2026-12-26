@@ -158,15 +158,14 @@ export async function GET(req: NextRequest) {
     const limitNum = Math.min(200, Math.max(1, Number(limit) || 100));
     const skip = (pageNum - 1) * limitNum;
 
-    const [todos, filteredCount, summary, assigneeData, activeCount, archivedCount] =
-      await Promise.all([
-        Todo.find(filter).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limitNum).lean(),
-        Todo.countDocuments(filter),
-        getSummaryCounts(summaryFilter),
-        getAssigneeCounts(archiveScopeFilter),
-        Todo.countDocuments({ isArchived: { $ne: true } }),
-        Todo.countDocuments({ isArchived: true }),
-      ]);
+    const [todos, filteredCount, summary, assigneeData] = await Promise.all([
+      Todo.find(filter).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limitNum).lean(),
+      Todo.countDocuments(filter),
+      getSummaryCounts(summaryFilter),
+      getAssigneeCounts(archiveScopeFilter),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredCount / limitNum));
 
     return NextResponse.json({
       success: true,
@@ -174,9 +173,8 @@ export async function GET(req: NextRequest) {
       total: filteredCount,
       page: pageNum,
       limit: limitNum,
+      totalPages,
       summary,
-      activeCount,
-      archivedCount,
       assignees: assigneeData.assignees,
       unassignedCount: assigneeData.unassignedCount,
       data: todos,

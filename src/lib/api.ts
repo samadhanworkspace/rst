@@ -30,6 +30,8 @@ export async function fetchTodos(params?: {
   assignedTo?: string;
   archived?: boolean;
   search?: string;
+  page?: number;
+  limit?: number;
 }) {
   try {
     const query = new URLSearchParams();
@@ -40,6 +42,8 @@ export async function fetchTodos(params?: {
     }
     if (params?.archived) query.set('archived', 'true');
     if (params?.search?.trim()) query.set('search', params.search.trim());
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
     const qs = query.toString();
     const res = await fetch(`${API_BASE_URL}/todos${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
     if (!res.ok) throw new Error('Failed to fetch to-do tasks');
@@ -49,10 +53,12 @@ export async function fetchTodos(params?: {
     return {
       success: false,
       data: [],
+      total: 0,
+      page: 1,
+      limit: params?.limit || 100,
+      totalPages: 1,
       assignees: [],
       unassignedCount: 0,
-      activeCount: 0,
-      archivedCount: 0,
       summary: { total: 0, pending: 0, in_progress: 0, on_hold: 0, completed: 0 },
     };
   }
