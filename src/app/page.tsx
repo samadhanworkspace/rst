@@ -19,6 +19,8 @@ import {
   Tag,
   X,
   AlertCircle,
+  Archive,
+  ArchiveRestore,
 } from 'lucide-react';
 import {
   DEFAULT_EMPLOYEES,
@@ -96,6 +98,9 @@ export default function TodosPage() {
   const [summary, setSummary] = useState<ITodoSummary>(EMPTY_SUMMARY);
   const [assignees, setAssignees] = useState<IAssigneeCount[]>([]);
   const [unassignedCount, setUnassignedCount] = useState(0);
+  const [activeCount, setActiveCount] = useState(0);
+  const [archivedCount, setArchivedCount] = useState(0);
+  const [showArchived, setShowArchived] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [assigneeTab, setAssigneeTab] = useState<string>('all');
@@ -151,6 +156,7 @@ export default function TodosPage() {
       status: statusFilter,
       priority: priorityFilter,
       assignedTo: assigneeTab,
+      archived: showArchived,
       search,
     });
     if (res?.success) {
@@ -158,11 +164,13 @@ export default function TodosPage() {
       setSummary(res.summary || EMPTY_SUMMARY);
       setAssignees(res.assignees || []);
       setUnassignedCount(res.unassignedCount || 0);
+      setActiveCount(res.activeCount ?? 0);
+      setArchivedCount(res.archivedCount ?? 0);
     } else {
       showNotice('error', 'Failed to load tasks from database.');
     }
     setLoading(false);
-  }, [statusFilter, priorityFilter, assigneeTab, search]);
+  }, [statusFilter, priorityFilter, assigneeTab, showArchived, search]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -314,6 +322,35 @@ export default function TodosPage() {
     }
   };
 
+  const handleToggleArchive = async (todo: ITodo, targetArchived: boolean) => {
+    if (!todo._id) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/todos/${todo._id}/archive`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          isArchived: targetArchived,
+          updatedBy: todo.assignedTo || 'Admin',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        showNotice('error', data?.message || 'Failed to update archive state.');
+        return;
+      }
+      if (detailTodo?._id === todo._id) setDetailTodo(null);
+      showNotice(
+        'success',
+        targetArchived
+          ? `Task ${todo.todoNo} archived.`
+          : `Task ${todo.todoNo} restored to Active.`
+      );
+      await loadTodos();
+    } catch {
+      showNotice('error', 'Network error while updating archive state.');
+    }
+  };
+
   const handleDeleteTodo = async (todo: ITodo) => {
     if (!todo._id) return;
     const confirmed = window.confirm(`Delete task "${todo.todoNo}: ${todo.title}"?`);
@@ -379,20 +416,58 @@ export default function TodosPage() {
   return (
     <div className="space-y-3">
       {/* Compact Header Row */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h1 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-1.5 truncate">
             <ListTodo className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 shrink-0" />
-            <span>To-Do &amp; Work Tracking</span>
+            <span>{showArchived ? 'Archived Tasks' : 'To-Do & Work Tracking'}</span>
           </h1>
         </div>
-        <button
-          onClick={handleOpenAddModal}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium shadow-sm transition-colors shrink-0"
-        >
-          <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          New Task
-        </button>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Active / Archived Segmented Toggle */}
+          <div className="inline-flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setShowArchived(false);
+                setStatusFilter('all');
+              }}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition-colors ${
+                !showArchived
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Active
+              <span className="text-[10px] text-slate-500 font-medium">{activeCount}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowArchived(true);
+                setStatusFilter('all');
+              }}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition-colors ${
+                showArchived
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Archive className="h-3 w-3" />
+              Archived
+              <span className="text-[10px] text-slate-500 font-medium">{archivedCount}</span>
+            </button>
+          </div>
+
+          <button
+            onClick={handleOpenAddModal}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium shadow-sm transition-colors shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            New Task
+          </button>
+        </div>
       </div>
 
       {/* Feedback Banner */}
@@ -567,18 +642,28 @@ export default function TodosPage() {
           </div>
         ) : todos.length === 0 ? (
           <div className="text-center py-10 px-4">
-            <ListTodo className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-            <h3 className="text-xs font-semibold text-slate-800">No tasks found</h3>
+            {showArchived ? (
+              <Archive className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+            ) : (
+              <ListTodo className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+            )}
+            <h3 className="text-xs font-semibold text-slate-800">
+              {showArchived ? 'No archived tasks' : 'No tasks found'}
+            </h3>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Create a task to start tracking status and remarks.
+              {showArchived
+                ? 'Tasks you archive will appear here safely and can be restored anytime.'
+                : 'Create a task to start tracking status and remarks.'}
             </p>
-            <button
-              onClick={handleOpenAddModal}
-              className="mt-3 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Create Task
-            </button>
+            {!showArchived && (
+              <button
+                onClick={handleOpenAddModal}
+                className="mt-3 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Create Task
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -705,6 +790,24 @@ export default function TodosPage() {
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                             </button>
+                            {showArchived ? (
+                              <button
+                                onClick={() => handleToggleArchive(todo, false)}
+                                title="Restore to Active"
+                                className="inline-flex items-center gap-1 px-1.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-medium"
+                              >
+                                <ArchiveRestore className="h-3.5 w-3.5" />
+                                Restore
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleToggleArchive(todo, true)}
+                                title="Archive Task"
+                                className="p-1 rounded text-amber-600 hover:bg-amber-50"
+                              >
+                                <Archive className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                             <button
                               onClick={() => handleDeleteTodo(todo)}
                               title="Delete Task"
@@ -813,6 +916,23 @@ export default function TodosPage() {
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
+                        {showArchived ? (
+                          <button
+                            onClick={() => handleToggleArchive(todo, false)}
+                            title="Restore"
+                            className="p-1 rounded text-emerald-600 hover:bg-emerald-50"
+                          >
+                            <ArchiveRestore className="h-3.5 w-3.5" />
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleToggleArchive(todo, true)}
+                            title="Archive"
+                            className="p-1 rounded text-amber-600 hover:bg-amber-50"
+                          >
+                            <Archive className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                         <button
                           onClick={() => handleDeleteTodo(todo)}
                           title="Delete"
@@ -1156,6 +1276,12 @@ export default function TodosPage() {
                       </span>
                     );
                   })()}
+                  {detailTodo.isArchived && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border bg-slate-100 text-slate-600 border-slate-300">
+                      <Archive className="h-3 w-3" />
+                      Archived
+                    </span>
+                  )}
                 </div>
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 mt-1.5 break-words">
                   {detailTodo.title}
@@ -1296,6 +1422,26 @@ export default function TodosPage() {
                 >
                   <Edit2 className="h-3.5 w-3.5" />
                   Edit
+                </button>
+                <button
+                  onClick={() => handleToggleArchive(detailTodo, !detailTodo.isArchived)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium ${
+                    detailTodo.isArchived
+                      ? 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                      : 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700'
+                  }`}
+                >
+                  {detailTodo.isArchived ? (
+                    <>
+                      <ArchiveRestore className="h-3.5 w-3.5" />
+                      Restore
+                    </>
+                  ) : (
+                    <>
+                      <Archive className="h-3.5 w-3.5" />
+                      Archive
+                    </>
+                  )}
                 </button>
                 <button
                   onClick={() => setDetailTodo(null)}

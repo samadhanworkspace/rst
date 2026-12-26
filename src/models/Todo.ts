@@ -75,6 +75,19 @@ const TodoSchema = new Schema<TodoDocument>(
     dueDate: {
       type: Date,
     },
+    isArchived: {
+      type: Boolean,
+      default: false,
+    },
+    archivedAt: {
+      type: Date,
+      default: null,
+    },
+    archivedBy: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     statusHistory: {
       type: [TodoStatusHistorySchema],
       default: [],
@@ -85,6 +98,7 @@ const TodoSchema = new Schema<TodoDocument>(
   }
 );
 
+TodoSchema.index({ isArchived: 1, updatedAt: -1 });
 TodoSchema.index({ status: 1, createdAt: -1 });
 TodoSchema.index({ priority: 1, createdAt: -1 });
 

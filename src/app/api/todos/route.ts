@@ -55,8 +55,11 @@ async function getSummaryCounts(matchFilter: Record<string, unknown> = {}): Prom
   return summary;
 }
 
-async function getAssigneeCounts(): Promise<{ assignees: IAssigneeCount[]; unassignedCount: number }> {
+async function getAssigneeCounts(
+  baseFilter: Record<string, unknown>
+): Promise<{ assignees: IAssigneeCount[]; unassignedCount: number }> {
   const rows = await Todo.aggregate([
+    { $match: baseFilter },
     {
       $group: {
         _id: { $trim: { input: { $ifNull: ['$assignedTo', ''] } } },
@@ -88,12 +91,18 @@ export async function GET(req: NextRequest) {
     const status = searchParams.get('status');
     const priority = searchParams.get('priority');
     const assignedTo = searchParams.get('assignedTo');
+    const archivedParam = searchParams.get('archived');
     const search = searchParams.get('search');
     const page = searchParams.get('page');
     const limit = searchParams.get('limit');
 
-    const filter: Record<string, unknown> = {};
-    const summaryFilter: Record<string, unknown> = {};
+    const showArchived = archivedParam === 'true';
+    const archiveScopeFilter: Record<string, unknown> = showArchived
+      ? { isArchived: true }
+      : { isArchived: { $ne: true } };
+
+    const filter: Record<string, unknown> = { ...archiveScopeFilter };
+    const summaryFilter: Record<string, unknown> = { ...archiveScopeFilter };
 
     if (assignedTo && assignedTo !== 'all') {
       if (assignedTo === '__unassigned__') {
@@ -149,12 +158,15 @@ export async function GET(req: NextRequest) {
     const limitNum = Math.min(200, Math.max(1, Number(limit) || 100));
     const skip = (pageNum - 1) * limitNum;
 
-    const [todos, filteredCount, summary, assigneeData] = await Promise.all([
-      Todo.find(filter).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limitNum).lean(),
-      Todo.countDocuments(filter),
-      getSummaryCounts(summaryFilter),
-      getAssigneeCounts(),
-    ]);
+    const [todos, filteredCount, summary, assigneeData, activeCount, archivedCount] =
+      await Promise.all([
+        Todo.find(filter).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limitNum).lean(),
+        Todo.countDocuments(filter),
+        getSummaryCounts(summaryFilter),
+        getAssigneeCounts(archiveScopeFilter),
+        Todo.countDocuments({ isArchived: { $ne: true } }),
+        Todo.countDocuments({ isArchived: true }),
+      ]);
 
     return NextResponse.json({
       success: true,
@@ -163,6 +175,8 @@ export async function GET(req: NextRequest) {
       page: pageNum,
       limit: limitNum,
       summary,
+      activeCount,
+      archivedCount,
       assignees: assigneeData.assignees,
       unassignedCount: assigneeData.unassignedCount,
       data: todos,

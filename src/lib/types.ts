@@ -43,6 +43,9 @@ export interface ITodo {
   assignedTo?: string;
   relatedRef?: string;
   dueDate?: string | Date;
+  isArchived?: boolean;
+  archivedAt?: string | Date;
+  archivedBy?: string;
   statusHistory: ITodoStatusHistory[];
   createdAt?: string | Date;
   updatedAt?: string | Date;

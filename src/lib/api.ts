@@ -28,6 +28,7 @@ export async function fetchTodos(params?: {
   status?: string;
   priority?: string;
   assignedTo?: string;
+  archived?: boolean;
   search?: string;
 }) {
   try {
@@ -37,6 +38,7 @@ export async function fetchTodos(params?: {
     if (params?.assignedTo && params.assignedTo !== 'all') {
       query.set('assignedTo', params.assignedTo);
     }
+    if (params?.archived) query.set('archived', 'true');
     if (params?.search?.trim()) query.set('search', params.search.trim());
     const qs = query.toString();
     const res = await fetch(`${API_BASE_URL}/todos${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
@@ -49,6 +51,8 @@ export async function fetchTodos(params?: {
       data: [],
       assignees: [],
       unassignedCount: 0,
+      activeCount: 0,
+      archivedCount: 0,
       summary: { total: 0, pending: 0, in_progress: 0, on_hold: 0, completed: 0 },
     };
   }
