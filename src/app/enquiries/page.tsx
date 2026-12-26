@@ -41,8 +41,9 @@ import {
   isFollowUpOverdue,
 } from '@/lib/enquiryUi';
 import { DEFAULT_EMPLOYEES, IAssigneeCount } from '@/lib/types';
+import { IParty, IPartyContact } from '@/lib/partyTypes';
 import { formatDateOnly, formatDateTime, toInputDate } from '@/lib/todoUi';
-import { API_BASE_URL, fetchEnquiries } from '@/lib/api';
+import { API_BASE_URL, fetchEnquiries, fetchParties } from '@/lib/api';
 
 const PAGE_SIZE = 50;
 
@@ -87,8 +88,16 @@ export default function EnquiriesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [customAssigneeMode, setCustomAssigneeMode] = useState(false);
   const [customAssigneeName, setCustomAssigneeName] = useState('');
+  // Party Master list for Enquiry picker
+  const [parties, setParties] = useState<IParty[]>([]);
+  const [partySelectMode, setPartySelectMode] = useState<'existing' | 'new'>('new');
+  const [selectedPartyId, setSelectedPartyId] = useState('');
+  const [selectedContactIdx, setSelectedContactIdx] = useState<string>('');
+  const [saveToPartyMaster, setSaveToPartyMaster] = useState(true);
+
   const [formData, setFormData] = useState({
     enquiryDate: todayInputDate(),
+    partyId: '',
     customerName: '',
     contactPerson: '',
     phone: '',
@@ -161,6 +170,17 @@ export default function EnquiriesPage() {
     setLoading(false);
   }, [statusFilter, sourceFilter, assigneeTab, dueOnly, search, page]);
 
+  const loadPartiesList = useCallback(async () => {
+    const res = await fetchParties();
+    if (res?.success) {
+      setParties(res.data || []);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPartiesList();
+  }, [loadPartiesList]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       loadEnquiries();
@@ -168,14 +188,80 @@ export default function EnquiriesPage() {
     return () => clearTimeout(timer);
   }, [loadEnquiries]);
 
+  const applyPartyContact = (contact?: IPartyContact, fallbackPhone = '') => {
+    setFormData((prev) => ({
+      ...prev,
+      department: contact?.department || '',
+      contactPerson: contact?.contactPerson || '',
+      phone: contact?.phone || fallbackPhone || '',
+    }));
+  };
+
+  const handleSelectParty = (val: string) => {
+    if (val === '__new__') {
+      setPartySelectMode('new');
+      setSelectedPartyId('');
+      setSelectedContactIdx('');
+      setSaveToPartyMaster(true);
+      setFormData((prev) => ({
+        ...prev,
+        partyId: '',
+        customerName: '',
+        department: '',
+        contactPerson: '',
+        phone: '',
+      }));
+      return;
+    }
+
+    if (!val) {
+      setPartySelectMode('new');
+      setSelectedPartyId('');
+      setSelectedContactIdx('');
+      setFormData((prev) => ({ ...prev, partyId: '' }));
+      return;
+    }
+
+    const party = parties.find((p) => p._id === val);
+    if (!party) return;
+
+    setPartySelectMode('existing');
+    setSelectedPartyId(val);
+    setSaveToPartyMaster(true);
+
+    const contacts = party.contacts || [];
+    const defaultIdx = contacts.findIndex((c) => c.isDefault);
+    const chosenIdx = defaultIdx >= 0 ? defaultIdx : contacts.length > 0 ? 0 : -1;
+
+    setFormData((prev) => ({
+      ...prev,
+      partyId: val,
+      customerName: party.name,
+    }));
+
+    if (chosenIdx >= 0) {
+      setSelectedContactIdx(String(chosenIdx));
+      applyPartyContact(contacts[chosenIdx], party.phone || '');
+    } else {
+      setSelectedContactIdx('__custom__');
+      applyPartyContact(undefined, party.phone || '');
+    }
+  };
+
   const handleOpenAddModal = () => {
     setEditingItem(null);
+    loadPartiesList();
     const preselectedAssignee =
       assigneeTab !== 'all' && assigneeTab !== '__unassigned__' ? assigneeTab : '';
     setCustomAssigneeMode(false);
     setCustomAssigneeName('');
+    setPartySelectMode('new');
+    setSelectedPartyId('');
+    setSelectedContactIdx('');
+    setSaveToPartyMaster(true);
     setFormData({
       enquiryDate: todayInputDate(),
+      partyId: '',
       customerName: '',
       contactPerson: '',
       phone: '',
@@ -198,10 +284,31 @@ export default function EnquiriesPage() {
 
   const handleOpenEditModal = (item: IEnquiry) => {
     setEditingItem(item);
+    loadPartiesList();
     setCustomAssigneeMode(false);
     setCustomAssigneeName('');
+    const matchedParty =
+      (item.partyId && parties.find((p) => p._id === item.partyId)) ||
+      parties.find((p) => p.name.toLowerCase() === item.customerName.toLowerCase());
+
+    if (matchedParty?._id) {
+      setPartySelectMode('existing');
+      setSelectedPartyId(matchedParty._id);
+      const matchContactIdx = (matchedParty.contacts || []).findIndex(
+        (c) =>
+          c.contactPerson.toLowerCase() === (item.contactPerson || '').toLowerCase() &&
+          c.department.toLowerCase() === (item.department || '').toLowerCase()
+      );
+      setSelectedContactIdx(matchContactIdx >= 0 ? String(matchContactIdx) : '__custom__');
+    } else {
+      setPartySelectMode('new');
+      setSelectedPartyId('');
+      setSelectedContactIdx('');
+    }
+    setSaveToPartyMaster(false);
     setFormData({
       enquiryDate: toInputDate(item.enquiryDate) || todayInputDate(),
+      partyId: matchedParty?._id || item.partyId || '',
       customerName: item.customerName,
       contactPerson: item.contactPerson || '',
       phone: item.phone || '',
@@ -243,6 +350,7 @@ export default function EnquiriesPage() {
 
       const payload: Record<string, unknown> = {
         enquiryDate: formData.enquiryDate || todayInputDate(),
+        partyId: formData.partyId || '',
         customerName: formData.customerName.trim(),
         contactPerson: formData.contactPerson.trim(),
         phone: formData.phone.trim(),
@@ -258,6 +366,7 @@ export default function EnquiriesPage() {
         poDate: formData.poDate || null,
         assignedTo: resolvedAssignedTo,
         updatedBy: resolvedAssignedTo || 'Admin',
+        saveToPartyMaster: !isEdit && partySelectMode === 'new' && saveToPartyMaster,
       };
 
       if (!isEdit) {
@@ -286,7 +395,7 @@ export default function EnquiriesPage() {
         'success',
         isEdit ? `Updated ${editingItem!.enquiryNo}.` : `Created ${data.data?.enquiryNo || 'enquiry'}.`
       );
-      await loadEnquiries();
+      await Promise.all([loadEnquiries(), loadPartiesList()]);
     } catch {
       showNotice('error', 'Network error while saving enquiry.');
     } finally {
@@ -981,56 +1090,142 @@ export default function EnquiriesPage() {
               </button>
             </div>
             <form onSubmit={handleSaveEnquiry} className="p-4 sm:p-5 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                    Customer / Party Name <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.customerName}
-                    onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
-                    placeholder="e.g., Patna Science College"
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+              {/* Party Master Picker */}
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                      Select Party (Party Master)
+                    </label>
+                    <select
+                      value={partySelectMode === 'existing' ? selectedPartyId : '__new__'}
+                      onChange={(e) => handleSelectParty(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="__new__">+ New Party (Direct Entry)</option>
+                      {parties.map((p) => (
+                        <option key={p._id} value={p._id}>
+                          {p.name} ({p.partyCode})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {partySelectMode === 'existing' && selectedPartyId ? (
+                    (() => {
+                      const activeParty = parties.find((p) => p._id === selectedPartyId);
+                      const pContacts = activeParty?.contacts || [];
+                      return (
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                            Contact / Department ({pContacts.length})
+                          </label>
+                          <select
+                            value={selectedContactIdx}
+                            onChange={(e) => {
+                              const idxVal = e.target.value;
+                              setSelectedContactIdx(idxVal);
+                              if (idxVal === '__custom__') {
+                                applyPartyContact(undefined, activeParty?.phone || '');
+                              } else {
+                                const c = pContacts[Number(idxVal)];
+                                if (c) applyPartyContact(c, activeParty?.phone || '');
+                              }
+                            }}
+                            className="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          >
+                            {pContacts.map((c, idx) => (
+                              <option key={c._id || idx} value={String(idx)}>
+                                {[c.department, c.contactPerson, c.phone]
+                                  .filter(Boolean)
+                                  .join(' — ') || `Contact #${idx + 1}`}
+                              </option>
+                            ))}
+                            <option value="__custom__">+ Enter Different Contact / Dept</option>
+                          </select>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Customer / Party Name <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={formData.customerName}
+                        onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
+                        placeholder="e.g., Patna Science College"
+                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                    Department
+
+                {!editingItem && partySelectMode === 'new' && (
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={saveToPartyMaster}
+                      onChange={(e) => setSaveToPartyMaster(e.target.checked)}
+                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>Save this party &amp; contact to Party Master automatically</span>
                   </label>
-                  <input
-                    type="text"
-                    value={formData.department}
-                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    placeholder="e.g., Chemistry Lab"
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      Department
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.department}
+                      onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                      placeholder="e.g., Chemistry Lab"
+                      className="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      Contact Person
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.contactPerson}
+                      onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
+                      placeholder="e.g., Dr. Sharma"
+                      className="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      Phone
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      placeholder="e.g., 9876543210"
+                      className="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
+                <div className="sm:col-span-2">
                   <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                    Contact Person
+                    Subject / Requirement Summary <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
-                    value={formData.contactPerson}
-                    onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
-                    placeholder="e.g., Dr. Sharma"
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                    Phone
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="e.g., 9876543210"
+                    required
+                    value={formData.subject}
+                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    placeholder="e.g., Borosil Glassware & Remi Centrifuge"
                     className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -1052,20 +1247,6 @@ export default function EnquiriesPage() {
                     ))}
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                  Subject / Requirement Summary <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.subject}
-                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                  placeholder="e.g., Borosil Glassware & Remi Centrifuge"
-                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

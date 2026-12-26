@@ -61,6 +61,11 @@ const EnquirySchema = new Schema<EnquiryDocument>(
       required: true,
       default: Date.now,
     },
+    partyId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     customerName: {
       type: String,
       required: [true, 'Customer / Party name is required'],

@@ -114,3 +114,15 @@ export async function fetchEnquiries(params?: {
     };
   }
 }
+
+export async function fetchParties(search?: string) {
+  try {
+    const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
+    const res = await fetch(`${API_BASE_URL}/parties${qs}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to fetch parties');
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    return { success: false, count: 0, data: [] };
+  }
+}

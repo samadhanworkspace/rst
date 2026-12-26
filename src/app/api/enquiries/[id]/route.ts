@@ -77,7 +77,7 @@ export async function PUT(req: NextRequest, context: RouteContext) {
       setFields.subject = body.subject.trim();
     }
 
-    for (const field of ['contactPerson', 'phone', 'department', 'quotationNo', 'poNumber', 'assignedTo'] as const) {
+    for (const field of ['partyId', 'contactPerson', 'phone', 'department', 'quotationNo', 'poNumber', 'assignedTo'] as const) {
       if (body[field] !== undefined) {
         setFields[field] = typeof body[field] === 'string' ? body[field].trim() : '';
       }

@@ -66,6 +66,7 @@ export interface IEnquiry {
   _id?: string;
   enquiryNo: string;
   enquiryDate: string | Date;
+  partyId?: string;
   customerName: string;
   contactPerson?: string;
   phone?: string;

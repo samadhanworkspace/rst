@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { Enquiry } from '@/models/Enquiry';
+import { Party } from '@/models/Party';
+import { escapeRegex, generatePartyCode } from '@/lib/partyHelpers';
 import {
   ENQUIRY_SOURCES,
   ENQUIRY_STATUSES,
@@ -219,6 +221,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       enquiryDate,
+      partyId,
       customerName,
       contactPerson,
       phone,
@@ -236,6 +239,7 @@ export async function POST(req: NextRequest) {
       status,
       remark,
       updatedBy,
+      saveToPartyMaster,
     } = body;
 
     if (!customerName || typeof customerName !== 'string' || !customerName.trim()) {
@@ -309,13 +313,70 @@ export async function POST(req: NextRequest) {
 
     const enquiryNo = await generateEnquiryNo();
 
+    const trimmedCustomer = customerName.trim();
+    const trimmedContact = typeof contactPerson === 'string' ? contactPerson.trim() : '';
+    const trimmedPhone = typeof phone === 'string' ? phone.trim() : '';
+    const trimmedDept = typeof department === 'string' ? department.trim() : '';
+    let resolvedPartyId = typeof partyId === 'string' ? partyId.trim() : '';
+
+    // Auto-create Party in Party Master when requested or if no partyId was linked
+    if (saveToPartyMaster && !resolvedPartyId) {
+      const existingParty = await Party.findOne({
+        name: { $regex: `^${escapeRegex(trimmedCustomer)}$`, $options: 'i' },
+      });
+
+      if (existingParty) {
+        resolvedPartyId = String(existingParty._id);
+        // Append new contact/department if it's genuinely new
+        if (trimmedContact || trimmedDept || trimmedPhone) {
+          const alreadyHas = existingParty.contacts.some(
+            (c) =>
+              c.contactPerson.toLowerCase() === trimmedContact.toLowerCase() &&
+              c.department.toLowerCase() === trimmedDept.toLowerCase()
+          );
+          if (!alreadyHas) {
+            existingParty.contacts.push({
+              department: trimmedDept,
+              contactPerson: trimmedContact,
+              phone: trimmedPhone,
+              email: '',
+              isDefault: existingParty.contacts.length === 0,
+            } as any);
+            await existingParty.save();
+          }
+        }
+      } else {
+        const partyCode = await generatePartyCode();
+        const newContacts =
+          trimmedContact || trimmedDept || trimmedPhone
+            ? [
+                {
+                  department: trimmedDept,
+                  contactPerson: trimmedContact,
+                  phone: trimmedPhone,
+                  email: '',
+                  isDefault: true,
+                },
+              ]
+            : [];
+        const createdParty = await Party.create({
+          partyCode,
+          name: trimmedCustomer,
+          phone: trimmedPhone,
+          contacts: newContacts,
+        });
+        resolvedPartyId = String(createdParty._id);
+      }
+    }
+
     const doc = await Enquiry.create({
       enquiryNo,
       enquiryDate: parsedEnquiryDate || new Date(),
-      customerName: customerName.trim(),
-      contactPerson: typeof contactPerson === 'string' ? contactPerson.trim() : '',
-      phone: typeof phone === 'string' ? phone.trim() : '',
-      department: typeof department === 'string' ? department.trim() : '',
+      partyId: resolvedPartyId,
+      customerName: trimmedCustomer,
+      contactPerson: trimmedContact,
+      phone: trimmedPhone,
+      department: trimmedDept,
       subject: subject.trim(),
       source: finalSource,
       quoteDeadline: parsedDeadline,
