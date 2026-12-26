@@ -63,3 +63,54 @@ export async function fetchTodos(params?: {
     };
   }
 }
+
+export async function fetchEnquiries(params?: {
+  status?: string;
+  source?: string;
+  assignedTo?: string;
+  followUp?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}) {
+  try {
+    const query = new URLSearchParams();
+    if (params?.status && params.status !== 'all') query.set('status', params.status);
+    if (params?.source && params.source !== 'all') query.set('source', params.source);
+    if (params?.assignedTo && params.assignedTo !== 'all') {
+      query.set('assignedTo', params.assignedTo);
+    }
+    if (params?.followUp && params.followUp !== 'all') query.set('followUp', params.followUp);
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    const res = await fetch(`${API_BASE_URL}/enquiries${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to fetch enquiries');
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    return {
+      success: false,
+      data: [],
+      total: 0,
+      page: 1,
+      limit: params?.limit || 50,
+      totalPages: 1,
+      assignees: [],
+      unassignedCount: 0,
+      summary: {
+        total: 0,
+        enquiry: 0,
+        preparing: 0,
+        quoted: 0,
+        follow_up: 0,
+        won: 0,
+        lost: 0,
+        pipelineAmount: 0,
+        wonAmount: 0,
+        dueTodayOrOverdue: 0,
+      },
+    };
+  }
+}
