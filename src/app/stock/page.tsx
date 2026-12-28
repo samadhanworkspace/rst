@@ -34,7 +34,7 @@ import {
 } from '@/lib/stockTypes';
 import { IParty } from '@/lib/partyTypes';
 import { API_BASE_URL, fetchParties, fetchStockItems, fetchStockMovements } from '@/lib/api';
-import { formatDateOnly, formatDateTime } from '@/lib/todoUi';
+import { formatDateOnly } from '@/lib/todoUi';
 
 const PAGE_SIZE = 25;
 
@@ -1523,14 +1523,14 @@ export default function StockPage() {
       {/* Item Ledger Modal */}
       {ledgerItem && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-2 sm:p-4"
           onClick={() => setLedgerItem(null)}
         >
           <div
-            className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col"
+            className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-2 px-4 sm:px-5 py-3 border-b border-slate-200">
+            <div className="flex items-start justify-between gap-2 px-4 py-2.5 border-b border-slate-200">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">
@@ -1544,25 +1544,20 @@ export default function StockPage() {
                       Cat: {ledgerItem.catalogNo}
                     </span>
                   )}
+                  <span className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">
+                    Balance:{' '}
+                    {formatStockBalance(
+                      ledgerItem.currentQty,
+                      ledgerItem.unit,
+                      ledgerItem.hasLoose,
+                      ledgerItem.looseUnit,
+                      ledgerItem.packSize
+                    )}
+                  </span>
                 </div>
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 mt-1 break-words">
+                <h2 className="text-sm font-bold text-slate-900 mt-1 truncate" title={ledgerItem.name}>
                   {ledgerItem.name}
                 </h2>
-                <p className="text-xs text-emerald-700 font-semibold mt-0.5">
-                  Balance:{' '}
-                  {formatStockBalance(
-                    ledgerItem.currentQty,
-                    ledgerItem.unit,
-                    ledgerItem.hasLoose,
-                    ledgerItem.looseUnit,
-                    ledgerItem.packSize
-                  )}
-                  {ledgerItem.hasLoose && ledgerItem.packSize > 1 && ledgerItem.looseUnit && (
-                    <span className="text-slate-400 font-normal ml-1">
-                      (1 {ledgerItem.unit} = {ledgerItem.packSize} {ledgerItem.looseUnit})
-                    </span>
-                  )}
-                </p>
               </div>
               <button
                 onClick={() => setLedgerItem(null)}
@@ -1572,8 +1567,8 @@ export default function StockPage() {
               </button>
             </div>
 
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-2.5">
-              <p className="text-[10px] uppercase tracking-wide font-semibold text-slate-400">
+            <div className="p-3 sm:p-4 overflow-y-auto flex-1">
+              <p className="text-[10px] uppercase tracking-wide font-semibold text-slate-400 mb-2">
                 Stock In / Out Ledger ({ledgerMovements.length})
               </p>
               {loadingLedger ? (
@@ -1584,51 +1579,122 @@ export default function StockPage() {
               ) : ledgerMovements.length === 0 ? (
                 <p className="text-xs text-slate-400 py-6 text-center">No movements yet.</p>
               ) : (
-                ledgerMovements.map((m) => (
-                  <div
-                    key={m._id}
-                    className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 text-xs space-y-1"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                          m.type === 'IN'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-rose-50 text-rose-700 border-rose-200'
-                        }`}
-                      >
-                        {m.type === 'IN' ? '+' : '-'}
-                        {m.enteredQty} {m.enteredUnit}
-                        {m.isLoose ? ' (Loose)' : ''}
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        {formatDateTime(m.date)}
-                      </span>
+                <>
+                  {/* Compact Single-Row Table (sm+) */}
+                  <div className="hidden sm:block border border-slate-200 rounded-lg overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-[11px] border-collapse">
+                        <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wide text-slate-500">
+                          <tr>
+                            <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Date</th>
+                            <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Type</th>
+                            <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Qty</th>
+                            <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Balance</th>
+                            <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Party / Ref</th>
+                            <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Remark</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {ledgerMovements.map((m) => {
+                            const partyRef = [m.partyOrSupplier, m.refNo].filter(Boolean).join(' • ');
+                            return (
+                              <tr key={m._id} className="hover:bg-slate-50/80 whitespace-nowrap">
+                                <td className="px-2 py-1.5 text-slate-600">
+                                  {formatDateOnly(m.date)}
+                                </td>
+                                <td className="px-2 py-1.5">
+                                  <span
+                                    className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                      m.type === 'IN'
+                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                        : 'bg-rose-50 text-rose-700 border-rose-200'
+                                    }`}
+                                  >
+                                    {m.type === 'IN' ? (
+                                      <ArrowDownLeft className="h-2.5 w-2.5" />
+                                    ) : (
+                                      <ArrowUpRight className="h-2.5 w-2.5" />
+                                    )}
+                                    {m.type}
+                                  </span>
+                                </td>
+                                <td className="px-2 py-1.5 font-semibold text-slate-900">
+                                  {m.type === 'IN' ? '+' : '-'}
+                                  {m.enteredQty} {m.enteredUnit}
+                                  {m.isLoose && (
+                                    <span className="ml-1 text-[9px] font-normal text-amber-700">
+                                      (Loose)
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-2 py-1.5 font-medium text-slate-700">
+                                  {formatStockBalance(
+                                    m.balanceAfter,
+                                    ledgerItem.unit,
+                                    ledgerItem.hasLoose,
+                                    ledgerItem.looseUnit,
+                                    ledgerItem.packSize
+                                  )}
+                                </td>
+                                <td className="px-2 py-1.5 text-slate-600 max-w-[200px] truncate" title={partyRef}>
+                                  {partyRef || '-'}
+                                </td>
+                                <td className="px-2 py-1.5 text-slate-500 max-w-[220px] truncate" title={m.remark || ''}>
+                                  {m.remark || '-'}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                     </div>
-                    {(m.partyOrSupplier || m.refNo) && (
-                      <p className="text-[11px] text-slate-600">
-                        {[m.partyOrSupplier, m.refNo].filter(Boolean).join(' • ')}
-                      </p>
-                    )}
-                    {m.remark && <p className="text-[11px] text-slate-700">{m.remark}</p>}
-                    <p className="text-[10px] text-slate-400">
-                      Balance after:{' '}
-                      <span className="font-semibold text-slate-600">
-                        {formatStockBalance(
-                          m.balanceAfter,
-                          ledgerItem.unit,
-                          ledgerItem.hasLoose,
-                          ledgerItem.looseUnit,
-                          ledgerItem.packSize
-                        )}
-                      </span>
-                    </p>
                   </div>
-                ))
+
+                  {/* Mobile Compact Rows (<sm) */}
+                  <div className="sm:hidden space-y-1.5">
+                    {ledgerMovements.map((m) => (
+                      <div
+                        key={m._id}
+                        className="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50/70 text-[11px] space-y-0.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${
+                              m.type === 'IN'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-rose-50 text-rose-700 border-rose-200'
+                            }`}
+                          >
+                            {m.type === 'IN' ? '+' : '-'}
+                            {m.enteredQty} {m.enteredUnit}
+                            {m.isLoose ? ' (Loose)' : ''}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {formatDateOnly(m.date)} &bull; Bal:{' '}
+                            <span className="font-semibold text-slate-600">
+                              {formatStockBalance(
+                                m.balanceAfter,
+                                ledgerItem.unit,
+                                ledgerItem.hasLoose,
+                                ledgerItem.looseUnit,
+                                ledgerItem.packSize
+                              )}
+                            </span>
+                          </span>
+                        </div>
+                        {(m.partyOrSupplier || m.refNo || m.remark) && (
+                          <p className="text-[10px] text-slate-600 truncate">
+                            {[m.partyOrSupplier, m.refNo, m.remark].filter(Boolean).join(' • ')}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
 
-            <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 flex items-center justify-end gap-1.5">
+            <div className="px-4 py-2 border-t border-slate-200 flex items-center justify-end gap-1.5">
               <button
                 onClick={() => {
                   const target = ledgerItem;
