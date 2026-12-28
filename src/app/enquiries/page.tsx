@@ -66,6 +66,39 @@ function todayInputDate() {
   return new Date().toISOString().split('T')[0];
 }
 
+function getEnquiryDaysGap(item: Pick<IEnquiry, 'enquiryDate' | 'quotationDate' | 'status'>): {
+  days: number;
+  label: string;
+  refLabel: string;
+  refDate: string | Date;
+} | null {
+  const useQuoteDate =
+    (item.status === 'quoted' || item.status === 'follow_up') && Boolean(item.quotationDate);
+  const refDate = useQuoteDate ? item.quotationDate : item.enquiryDate;
+  if (!refDate) return null;
+  const d = new Date(refDate);
+  if (isNaN(d.getTime())) return null;
+  const startOfRef = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.floor((startOfToday.getTime() - startOfRef.getTime()) / (1000 * 60 * 60 * 24));
+  return {
+    days: Math.max(0, diffDays),
+    label: diffDays <= 0 ? 'Today' : `${diffDays}d`,
+    refLabel: useQuoteDate ? 'QT' : 'ENQ',
+    refDate,
+  };
+}
+
+function getAgeBadgeClass(days: number, status: EnquiryStatus): string {
+  if (status === 'won' || status === 'lost') {
+    return 'bg-slate-100 text-slate-500 border-slate-200';
+  }
+  if (days >= 15) return 'bg-rose-50 text-rose-700 border-rose-200';
+  if (days >= 7) return 'bg-amber-50 text-amber-700 border-amber-200';
+  return 'bg-blue-50 text-blue-700 border-blue-200';
+}
+
 export default function EnquiriesPage() {
   const [items, setItems] = useState<IEnquiry[]>([]);
   const [summary, setSummary] = useState<IEnquirySummary>(EMPTY_SUMMARY);
@@ -827,6 +860,7 @@ export default function EnquiriesPage() {
                 <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-2.5 py-2 font-semibold whitespace-nowrap">ENQ / QT</th>
+                    <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Days</th>
                     <th className="px-2.5 py-2 font-semibold">Customer</th>
                     <th className="px-2.5 py-2 font-semibold">Subject</th>
                     <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Amount</th>
@@ -841,6 +875,7 @@ export default function EnquiriesPage() {
                     const StatusIcon = ENQUIRY_STATUS_ICONS[item.status];
                     const due = isFollowUpDue(item.nextFollowUpDate, item.status);
                     const overdue = isFollowUpOverdue(item.nextFollowUpDate, item.status);
+                    const age = getEnquiryDaysGap(item);
                     return (
                       <tr
                         key={item._id}
@@ -855,6 +890,25 @@ export default function EnquiriesPage() {
                             <p className="text-[10px] font-mono text-blue-700 mt-0.5">
                               {item.quotationNo}
                             </p>
+                          )}
+                        </td>
+                        <td className="px-2.5 py-2 align-middle whitespace-nowrap">
+                          {age ? (
+                            <div>
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getAgeBadgeClass(
+                                  age.days,
+                                  item.status
+                                )}`}
+                              >
+                                {age.label}
+                              </span>
+                              <p className="text-[10px] text-slate-400 mt-0.5">
+                                {age.refLabel}: {formatDateOnly(age.refDate)}
+                              </p>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">-</span>
                           )}
                         </td>
                         <td className="px-2.5 py-2 align-middle max-w-[200px]">
@@ -986,6 +1040,7 @@ export default function EnquiriesPage() {
                 const StatusIcon = ENQUIRY_STATUS_ICONS[item.status];
                 const due = isFollowUpDue(item.nextFollowUpDate, item.status);
                 const overdue = isFollowUpOverdue(item.nextFollowUpDate, item.status);
+                const age = getEnquiryDaysGap(item);
                 return (
                   <div
                     key={item._id}
@@ -1001,6 +1056,16 @@ export default function EnquiriesPage() {
                           {item.quotationNo && (
                             <span className="text-[10px] font-mono text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
                               {item.quotationNo}
+                            </span>
+                          )}
+                          {age && (
+                            <span
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${getAgeBadgeClass(
+                                age.days,
+                                item.status
+                              )}`}
+                            >
+                              {age.refLabel}: {age.label}
                             </span>
                           )}
                           {item.amount && item.amount > 0 ? (
@@ -1655,6 +1720,20 @@ export default function EnquiriesPage() {
                       >
                         <StatusIcon className="h-3 w-3" />
                         {ENQUIRY_STATUS_LABELS[detailItem.status]}
+                      </span>
+                    );
+                  })()}
+                  {(() => {
+                    const age = getEnquiryDaysGap(detailItem);
+                    if (!age) return null;
+                    return (
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getAgeBadgeClass(
+                          age.days,
+                          detailItem.status
+                        )}`}
+                      >
+                        {age.refLabel}: {age.days === 0 ? 'Today' : `${age.days} days`}
                       </span>
                     );
                   })()}
