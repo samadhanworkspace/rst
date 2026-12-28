@@ -169,3 +169,63 @@ export async function fetchOrders(params?: {
     };
   }
 }
+
+export async function fetchStockItems(params?: {
+  search?: string;
+  brand?: string;
+  stockState?: string;
+}) {
+  try {
+    const query = new URLSearchParams();
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    if (params?.brand && params.brand !== 'all') query.set('brand', params.brand);
+    if (params?.stockState && params.stockState !== 'all') {
+      query.set('stockState', params.stockState);
+    }
+    const qs = query.toString();
+    const res = await fetch(`${API_BASE_URL}/stock${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to fetch stock items');
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    return {
+      success: false,
+      count: 0,
+      brands: [],
+      data: [],
+      summary: { totalItems: 0, inStock: 0, lowStock: 0, outOfStock: 0 },
+    };
+  }
+}
+
+export async function fetchStockMovements(params?: {
+  type?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}) {
+  try {
+    const query = new URLSearchParams();
+    if (params?.type && params.type !== 'all') query.set('type', params.type);
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    const res = await fetch(`${API_BASE_URL}/stock/movements${qs ? `?${qs}` : ''}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error('Failed to fetch stock movements');
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    return {
+      success: false,
+      count: 0,
+      total: 0,
+      page: 1,
+      limit: params?.limit || 25,
+      totalPages: 1,
+      data: [],
+    };
+  }
+}
