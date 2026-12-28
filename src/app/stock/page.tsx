@@ -928,62 +928,70 @@ export default function StockPage() {
             ) : (
               <>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
+                  <table className="w-full text-left text-[11px] border-collapse">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wide text-slate-500">
                       <tr>
-                        <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Date</th>
-                        <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Type</th>
-                        <th className="px-2.5 py-2 font-semibold">Item</th>
-                        <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Qty</th>
-                        <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Party / Ref</th>
-                        <th className="px-2.5 py-2 font-semibold">Remark</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Date</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Type</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Code</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Brand</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Item Name</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Qty</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Party / Ref</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Remark</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {movements.map((m) => (
-                        <tr key={m._id} className="hover:bg-slate-50/70">
-                          <td className="px-2.5 py-2 whitespace-nowrap text-[11px] text-slate-600">
-                            {formatDateOnly(m.date)}
-                          </td>
-                          <td className="px-2.5 py-2 whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                                m.type === 'IN'
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-rose-50 text-rose-700 border-rose-200'
-                              }`}
-                            >
-                              {m.type === 'IN' ? (
-                                <ArrowDownLeft className="h-3 w-3" />
-                              ) : (
-                                <ArrowUpRight className="h-3 w-3" />
-                              )}
-                              {m.type}
-                            </span>
-                          </td>
-                          <td className="px-2.5 py-2 max-w-[240px]">
-                            <p className="font-semibold text-slate-900 truncate">
-                              {m.itemCode} &bull; {m.itemName}
-                            </p>
-                            <p className="text-[10px] text-slate-500">{m.brand}</p>
-                          </td>
-                          <td className="px-2.5 py-2 whitespace-nowrap font-semibold text-slate-900">
-                            {m.type === 'IN' ? '+' : '-'}
-                            {m.enteredQty} {m.enteredUnit}
-                            {m.isLoose && (
-                              <span className="ml-1 text-[10px] font-normal text-amber-700">
-                                (Loose)
+                      {movements.map((m) => {
+                        const partyRef = [m.partyOrSupplier, m.refNo].filter(Boolean).join(' • ');
+                        return (
+                          <tr key={m._id} className="hover:bg-slate-50/80 whitespace-nowrap">
+                            <td className="px-2 py-1.5 text-slate-600">
+                              {formatDateOnly(m.date)}
+                            </td>
+                            <td className="px-2 py-1.5">
+                              <span
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                  m.type === 'IN'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                                }`}
+                              >
+                                {m.type === 'IN' ? (
+                                  <ArrowDownLeft className="h-2.5 w-2.5" />
+                                ) : (
+                                  <ArrowUpRight className="h-2.5 w-2.5" />
+                                )}
+                                {m.type}
                               </span>
-                            )}
-                          </td>
-                          <td className="px-2.5 py-2 whitespace-nowrap text-[11px] text-slate-600">
-                            {[m.partyOrSupplier, m.refNo].filter(Boolean).join(' • ') || '-'}
-                          </td>
-                          <td className="px-2.5 py-2 max-w-[220px] truncate text-slate-600">
-                            {m.remark || '-'}
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td className="px-2 py-1.5 font-mono font-semibold text-slate-700">
+                              {m.itemCode}
+                            </td>
+                            <td className="px-2 py-1.5 text-slate-600 max-w-[110px] truncate" title={m.brand}>
+                              {m.brand}
+                            </td>
+                            <td className="px-2 py-1.5 font-medium text-slate-900 max-w-[340px] truncate" title={m.itemName}>
+                              {m.itemName}
+                            </td>
+                            <td className="px-2 py-1.5 font-semibold text-slate-900">
+                              {m.type === 'IN' ? '+' : '-'}
+                              {m.enteredQty} {m.enteredUnit}
+                              {m.isLoose && (
+                                <span className="ml-1 text-[9px] font-normal text-amber-700">
+                                  (Loose)
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-2 py-1.5 text-slate-600 max-w-[200px] truncate" title={partyRef}>
+                              {partyRef || '-'}
+                            </td>
+                            <td className="px-2 py-1.5 text-slate-500 max-w-[200px] truncate" title={m.remark || ''}>
+                              {m.remark || '-'}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

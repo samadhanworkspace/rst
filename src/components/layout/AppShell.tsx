@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </header>
 
-        <main className="flex-1 px-3 py-3 sm:px-5 sm:py-4 lg:px-6 pb-20 md:pb-6 max-w-[1400px] w-full mx-auto">
+        <main className="flex-1 px-3 py-3 sm:px-4 sm:py-4 lg:px-5 pb-20 md:pb-6 max-w-[1680px] w-full mx-auto">
           {children}
         </main>
       </div>
