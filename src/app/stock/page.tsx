@@ -35,6 +35,8 @@ import {
 import { API_BASE_URL, fetchStockItems, fetchStockMovements } from '@/lib/api';
 import { formatDateOnly, formatDateTime } from '@/lib/todoUi';
 
+const PAGE_SIZE = 25;
+
 const EMPTY_SUMMARY: IStockSummary = {
   totalItems: 0,
   inStock: 0,
@@ -57,6 +59,9 @@ export default function StockPage() {
   const [search, setSearch] = useState('');
   const [brandFilter, setBrandFilter] = useState('all');
   const [stockState, setStockState] = useState('all');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   // All Movements state
   const [movements, setMovements] = useState<IStockMovement[]>([]);
@@ -124,16 +129,25 @@ export default function StockPage() {
       search,
       brand: brandFilter,
       stockState,
+      page,
+      limit: PAGE_SIZE,
     });
     if (res?.success) {
+      const nextTotalPages = Math.max(1, res.totalPages || 1);
+      if (page > nextTotalPages) {
+        setPage(nextTotalPages);
+        return;
+      }
       setItems(res.data || []);
       setSummary(res.summary || EMPTY_SUMMARY);
       setBrands(res.brands || []);
+      setTotal(res.total ?? 0);
+      setTotalPages(nextTotalPages);
     } else {
       showNotice('error', 'Failed to load stock items.');
     }
     setLoadingItems(false);
-  }, [search, brandFilter, stockState]);
+  }, [search, brandFilter, stockState, page]);
 
   const loadMovements = useCallback(async () => {
     setLoadingMovements(true);
@@ -156,7 +170,7 @@ export default function StockPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       loadItems();
-    }, 200);
+    }, 250);
     return () => clearTimeout(timer);
   }, [loadItems]);
 
@@ -463,7 +477,10 @@ export default function StockPage() {
               return (
                 <button
                   key={card.key}
-                  onClick={() => setStockState(card.key)}
+                  onClick={() => {
+                    setStockState(card.key);
+                    setPage(1);
+                  }}
                   className={`flex items-center justify-between px-3 py-2 rounded-lg border transition-all bg-white ${
                     active
                       ? 'border-blue-500 ring-1 ring-blue-200 shadow-sm'
@@ -482,30 +499,65 @@ export default function StockPage() {
             })}
           </div>
 
-          {/* Filter Bar */}
-          <div className="bg-white border border-slate-200 rounded-lg p-2 flex flex-col sm:flex-row gap-2">
+          {/* Clean Prominent Search & Brand Filter */}
+          <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1 min-w-0">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="h-4 w-4 text-blue-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
+                type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search item code, name, brand, catalog no..."
-                className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search item code, name, brand..."
+                className="w-full pl-9 pr-8 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setPage(1);
+                  }}
+                  title="Clear search"
+                  className="p-1 text-slate-400 hover:text-slate-700 absolute right-2 top-1/2 -translate-y-1/2"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
-            <select
-              value={brandFilter}
-              onChange={(e) => setBrandFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">All Brands</option>
-              {brands.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-2">
+              <select
+                value={brandFilter}
+                onChange={(e) => {
+                  setBrandFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="flex-1 sm:flex-none sm:min-w-[140px] px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="all">All Brands ({brands.length})</option>
+                {brands.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+              {(search || brandFilter !== 'all' || stockState !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setBrandFilter('all');
+                    setStockState('all');
+                    setPage(1);
+                  }}
+                  className="px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200 whitespace-nowrap"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Items Table / Cards */}
@@ -646,7 +698,7 @@ export default function StockPage() {
                   </table>
                 </div>
 
-                {/* Mobile Cards */}
+                {/* Mobile Cards — Instant Stock Visibility */}
                 <div className="md:hidden divide-y divide-slate-100">
                   {items.map((item) => {
                     const out = item.currentQty <= 0;
@@ -664,73 +716,122 @@ export default function StockPage() {
                         onClick={() => handleOpenLedger(item)}
                         className="p-3 space-y-2 hover:bg-blue-50/40 cursor-pointer transition-colors"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[13px] font-semibold text-slate-900 leading-snug line-clamp-2">
+                              {item.name}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
                               <span className="text-[10px] font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">
                                 {item.itemCode}
                               </span>
-                              <span className="text-[10px] font-medium text-slate-600">
+                              <span className="text-[11px] font-medium text-slate-600">
                                 {item.brand}
                               </span>
                             </div>
-                            <p className="text-xs font-semibold text-slate-900 mt-1 break-words">
-                              {item.name}
-                            </p>
-                            {item.hasLoose && item.packSize > 1 && item.looseUnit && (
-                              <p className="text-[10px] text-slate-500">
-                                1 {item.unit} = {item.packSize} {item.looseUnit}
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                                out
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : low
+                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              }`}
+                            >
+                              {out ? 'OUT' : balanceLabel}
+                            </span>
+                            {item.hasLoose && item.packSize > 1 && item.looseUnit && !out && (
+                              <p className="text-[9px] text-slate-400 mt-0.5">
+                                {item.currentQty} {item.looseUnit}
                               </p>
                             )}
                           </div>
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
-                              out
-                                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : low
-                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            }`}
-                          >
-                            {balanceLabel}
-                          </span>
                         </div>
 
                         <div
-                          className="flex items-center justify-end gap-1.5 pt-0.5"
+                          className="flex items-center justify-between gap-1.5 pt-0.5"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <button
-                            onClick={() => handleOpenMove(item, 'IN')}
-                            className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold"
-                          >
-                            <ArrowDownLeft className="h-3 w-3" />
-                            IN
-                          </button>
-                          <button
-                            onClick={() => handleOpenMove(item, 'OUT')}
-                            disabled={item.currentQty <= 0}
-                            className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold disabled:opacity-40"
-                          >
-                            <ArrowUpRight className="h-3 w-3" />
-                            OUT
-                          </button>
-                          <button
-                            onClick={() => handleOpenEditItem(item)}
-                            className="p-1 rounded text-slate-500 hover:bg-slate-100"
-                          >
-                            <Edit2 className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteItem(item)}
-                            className="p-1 rounded text-rose-500 hover:bg-rose-50"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <span className="text-[10px] text-slate-400 truncate">
+                            {item.hasLoose && item.packSize > 1 && item.looseUnit
+                              ? `1 ${item.unit} = ${item.packSize} ${item.looseUnit}`
+                              : `Unit: ${item.unit}`}
+                          </span>
+                          <div className="inline-flex items-center gap-1.5 shrink-0">
+                            <button
+                              onClick={() => handleOpenMove(item, 'IN')}
+                              className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold"
+                            >
+                              <ArrowDownLeft className="h-3 w-3" />
+                              IN
+                            </button>
+                            <button
+                              onClick={() => handleOpenMove(item, 'OUT')}
+                              disabled={item.currentQty <= 0}
+                              className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold disabled:opacity-40"
+                            >
+                              <ArrowUpRight className="h-3 w-3" />
+                              OUT
+                            </button>
+                            <button
+                              onClick={() => handleOpenEditItem(item)}
+                              className="p-1 rounded text-slate-500 hover:bg-slate-100"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteItem(item)}
+                              className="p-1 rounded text-rose-500 hover:bg-rose-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Pagination Bar */}
+                <div className="px-3 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                  <span>
+                    Showing{' '}
+                    <span className="font-semibold text-slate-800">
+                      {total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}
+                    </span>
+                    –
+                    <span className="font-semibold text-slate-800">
+                      {Math.min(page * PAGE_SIZE, total)}
+                    </span>{' '}
+                    of <span className="font-semibold text-slate-800">{total}</span>
+                  </span>
+                  {totalPages > 1 && (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                        Prev
+                      </button>
+                      <span className="px-1.5 text-[11px] font-medium text-slate-700">
+                        {page} / {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium"
+                      >
+                        Next
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </>
             )}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import {
   FileSpreadsheet,
@@ -63,7 +63,21 @@ export function StockImportModal({
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
 
-  const existingCodes = new Set(existingItems.map((i) => i.itemCode.toUpperCase()));
+  const [existingCodes, setExistingCodes] = useState<Set<string>>(
+    () => new Set(existingItems.map((i) => i.itemCode.toUpperCase()))
+  );
+
+  // Fetch all existing itemCodes (lightweight string list) since main table is paginated
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/stock?codesOnly=true`, { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.codes)) {
+          setExistingCodes(new Set(data.codes.map((c: string) => String(c).toUpperCase())));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleDownloadTemplate = () => {
     const sampleData = [

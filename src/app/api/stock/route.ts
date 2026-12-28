@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { StockItem } from '@/models/StockItem';
 import { StockMovement } from '@/models/StockMovement';
-import { IStockSummary, isItemLowStock } from '@/lib/stockTypes';
+import { IStockSummary } from '@/lib/stockTypes';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,63 +10,136 @@ export async function GET(req: NextRequest) {
   try {
     await connectDB();
     const { searchParams } = new URL(req.url);
+
+    // Lightweight endpoint for Excel import preview duplicate check
+    if (searchParams.get('codesOnly') === 'true') {
+      const codes = await StockItem.distinct('itemCode');
+      return NextResponse.json({ success: true, codes });
+    }
+
     const search = searchParams.get('search');
     const brand = searchParams.get('brand');
     const stockState = searchParams.get('stockState'); // all | in_stock | low_stock | out_of_stock
+    const page = Math.max(1, Number(searchParams.get('page')) || 1);
+    const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit')) || 25));
 
-    const allItems = await StockItem.find({}).sort({ name: 1 }).lean();
-
-    const summary: IStockSummary = {
-      totalItems: allItems.length,
-      inStock: 0,
-      lowStock: 0,
-      outOfStock: 0,
-    };
-
-    const brandSet = new Set<string>();
-    for (const item of allItems) {
-      if (item.brand) brandSet.add(item.brand);
-      if (item.currentQty <= 0) {
-        summary.outOfStock += 1;
-      } else if (isItemLowStock(item)) {
-        summary.lowStock += 1;
-        summary.inStock += 1;
-      } else {
-        summary.inStock += 1;
-      }
-    }
-
-    let filtered = allItems;
+    const filter: Record<string, unknown> = {};
 
     if (brand && brand !== 'all') {
-      filtered = filtered.filter((i) => i.brand.toLowerCase() === brand.toLowerCase());
+      filter.brand = brand;
     }
 
     if (stockState === 'out_of_stock') {
-      filtered = filtered.filter((i) => i.currentQty <= 0);
-    } else if (stockState === 'low_stock') {
-      filtered = filtered.filter((i) => isItemLowStock(i));
+      filter.currentQty = { $lte: 0 };
     } else if (stockState === 'in_stock') {
-      filtered = filtered.filter((i) => i.currentQty > 0);
+      filter.currentQty = { $gt: 0 };
+    } else if (stockState === 'low_stock') {
+      filter.currentQty = { $gt: 0 };
+      filter.minStock = { $gt: 0 };
+      filter.$expr = {
+        $lte: [
+          '$currentQty',
+          {
+            $multiply: [
+              '$minStock',
+              {
+                $cond: [
+                  { $and: ['$hasLoose', { $gt: ['$packSize', 1] }] },
+                  '$packSize',
+                  1,
+                ],
+              },
+            ],
+          },
+        ],
+      };
     }
 
     if (search && search.trim()) {
-      const q = search.trim().toLowerCase();
-      filtered = filtered.filter(
-        (i) =>
-          i.itemCode.toLowerCase().includes(q) ||
-          i.name.toLowerCase().includes(q) ||
-          i.brand.toLowerCase().includes(q) ||
-          (i.catalogNo || '').toLowerCase().includes(q)
-      );
+      const q = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.$or = [
+        { itemCode: { $regex: q, $options: 'i' } },
+        { name: { $regex: q, $options: 'i' } },
+        { brand: { $regex: q, $options: 'i' } },
+        { catalogNo: { $regex: q, $options: 'i' } },
+      ];
     }
+
+    const skip = (page - 1) * limit;
+
+    const [data, total, brandList, summaryAgg] = await Promise.all([
+      StockItem.find(filter).sort({ name: 1 }).skip(skip).limit(limit).lean(),
+      StockItem.countDocuments(filter),
+      StockItem.distinct('brand'),
+      StockItem.aggregate([
+        {
+          $group: {
+            _id: null,
+            totalItems: { $sum: 1 },
+            outOfStock: {
+              $sum: { $cond: [{ $lte: ['$currentQty', 0] }, 1, 0] },
+            },
+            inStock: {
+              $sum: { $cond: [{ $gt: ['$currentQty', 0] }, 1, 0] },
+            },
+            lowStock: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $gt: ['$currentQty', 0] },
+                      { $gt: ['$minStock', 0] },
+                      {
+                        $lte: [
+                          '$currentQty',
+                          {
+                            $multiply: [
+                              '$minStock',
+                              {
+                                $cond: [
+                                  { $and: ['$hasLoose', { $gt: ['$packSize', 1] }] },
+                                  '$packSize',
+                                  1,
+                                ],
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ]),
+    ]);
+
+    const aggRow = summaryAgg[0];
+    const summary: IStockSummary = {
+      totalItems: aggRow?.totalItems || 0,
+      inStock: aggRow?.inStock || 0,
+      lowStock: aggRow?.lowStock || 0,
+      outOfStock: aggRow?.outOfStock || 0,
+    };
+
+    const brands = (brandList as string[])
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b));
 
     return NextResponse.json({
       success: true,
-      count: filtered.length,
+      count: data.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
       summary,
-      brands: Array.from(brandSet).sort((a, b) => a.localeCompare(b)),
-      data: filtered,
+      brands,
+      data,
     });
   } catch (error: any) {
     return NextResponse.json(

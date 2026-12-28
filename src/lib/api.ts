@@ -174,6 +174,8 @@ export async function fetchStockItems(params?: {
   search?: string;
   brand?: string;
   stockState?: string;
+  page?: number;
+  limit?: number;
 }) {
   try {
     const query = new URLSearchParams();
@@ -182,6 +184,8 @@ export async function fetchStockItems(params?: {
     if (params?.stockState && params.stockState !== 'all') {
       query.set('stockState', params.stockState);
     }
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
     const qs = query.toString();
     const res = await fetch(`${API_BASE_URL}/stock${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
     if (!res.ok) throw new Error('Failed to fetch stock items');
@@ -191,6 +195,10 @@ export async function fetchStockItems(params?: {
     return {
       success: false,
       count: 0,
+      total: 0,
+      page: 1,
+      limit: params?.limit || 25,
+      totalPages: 1,
       brands: [],
       data: [],
       summary: { totalItems: 0, inStock: 0, lowStock: 0, outOfStock: 0 },
