@@ -32,7 +32,8 @@ import {
   formatStockBalance,
   isItemLowStock,
 } from '@/lib/stockTypes';
-import { API_BASE_URL, fetchStockItems, fetchStockMovements } from '@/lib/api';
+import { IParty } from '@/lib/partyTypes';
+import { API_BASE_URL, fetchParties, fetchStockItems, fetchStockMovements } from '@/lib/api';
 import { formatDateOnly, formatDateTime } from '@/lib/todoUi';
 
 const PAGE_SIZE = 25;
@@ -107,6 +108,13 @@ export default function StockPage() {
     remark: '',
     updatedBy: 'Admin',
   });
+
+  // Search-only Party Master picker for Stock OUT (never dumps full list)
+  const [partyQuery, setPartyQuery] = useState('');
+  const [partyResults, setPartyResults] = useState<IParty[]>([]);
+  const [searchingParties, setSearchingParties] = useState(false);
+  const [selectedOutParty, setSelectedOutParty] = useState<IParty | null>(null);
+  const [showPartyResults, setShowPartyResults] = useState(false);
 
   // Item Ledger modal
   const [ledgerItem, setLedgerItem] = useState<IStockItem | null>(null);
@@ -273,9 +281,44 @@ export default function StockPage() {
     }
   };
 
+  useEffect(() => {
+    if (!moveItem || moveType !== 'OUT' || selectedOutParty) {
+      setPartyResults([]);
+      return;
+    }
+    const q = partyQuery.trim();
+    if (!q) {
+      setPartyResults([]);
+      setSearchingParties(false);
+      return;
+    }
+    let cancelled = false;
+    setSearchingParties(true);
+    const timer = setTimeout(async () => {
+      const res = await fetchParties(q);
+      if (!cancelled) {
+        if (res?.success && Array.isArray(res.data)) {
+          setPartyResults(res.data.slice(0, 8));
+        } else {
+          setPartyResults([]);
+        }
+        setSearchingParties(false);
+        setShowPartyResults(true);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [moveItem, moveType, partyQuery, selectedOutParty]);
+
   const handleOpenMove = (item: IStockItem, type: StockMovementType) => {
     setMoveItem(item);
     setMoveType(type);
+    setPartyQuery('');
+    setPartyResults([]);
+    setSelectedOutParty(null);
+    setShowPartyResults(false);
     setMoveForm({
       qty: '1',
       unitMode: 'main',
@@ -293,6 +336,10 @@ export default function StockPage() {
     const qtyNum = Math.round(Number(moveForm.qty));
     if (!Number.isFinite(qtyNum) || qtyNum <= 0) {
       showNotice('error', 'Enter a valid quantity greater than 0.');
+      return;
+    }
+    if (moveType === 'OUT' && partyQuery.trim() && !selectedOutParty) {
+      showNotice('error', 'Please select a party from the Party Master search results.');
       return;
     }
 
@@ -1308,19 +1355,110 @@ export default function StockPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                    {moveType === 'IN' ? 'Supplier (optional)' : 'Party (optional)'}
-                  </label>
-                  <input
-                    type="text"
-                    value={moveForm.partyOrSupplier}
-                    onChange={(e) => setMoveForm({ ...moveForm, partyOrSupplier: e.target.value })}
-                    placeholder={moveType === 'IN' ? 'From supplier' : 'To party'}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {moveType === 'IN' ? (
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      Supplier (optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={moveForm.partyOrSupplier}
+                      onChange={(e) =>
+                        setMoveForm({ ...moveForm, partyOrSupplier: e.target.value })
+                      }
+                      placeholder="From supplier"
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      Party (Party Master Search)
+                    </label>
+                    {selectedOutParty ? (
+                      <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-xs">
+                        <span className="font-semibold text-blue-900 truncate">
+                          {selectedOutParty.name}
+                          <span className="ml-1 text-[10px] font-mono font-normal text-blue-600">
+                            {selectedOutParty.partyCode}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedOutParty(null);
+                            setPartyQuery('');
+                            setPartyResults([]);
+                            setMoveForm((prev) => ({ ...prev, partyOrSupplier: '' }));
+                          }}
+                          title="Clear party"
+                          className="text-blue-500 hover:text-blue-800 shrink-0"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="relative">
+                          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            value={partyQuery}
+                            onChange={(e) => {
+                              setPartyQuery(e.target.value);
+                              setMoveForm((prev) => ({ ...prev, partyOrSupplier: '' }));
+                            }}
+                            onFocus={() => {
+                              if (partyQuery.trim() && partyResults.length > 0) {
+                                setShowPartyResults(true);
+                              }
+                            }}
+                            placeholder="Type to search party..."
+                            className="w-full pl-8 pr-7 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                          {searchingParties && (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500 absolute right-2 top-1/2 -translate-y-1/2" />
+                          )}
+                        </div>
+                        {showPartyResults && partyQuery.trim() && !searchingParties && (
+                          <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto divide-y divide-slate-100">
+                            {partyResults.length === 0 ? (
+                              <p className="px-3 py-2 text-[11px] text-slate-500">
+                                No matching party found in Party Master.
+                              </p>
+                            ) : (
+                              partyResults.map((p) => (
+                                <button
+                                  key={p._id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedOutParty(p);
+                                    setPartyQuery(p.name);
+                                    setShowPartyResults(false);
+                                    setMoveForm((prev) => ({
+                                      ...prev,
+                                      partyOrSupplier: p.name,
+                                    }));
+                                  }}
+                                  className="w-full px-2.5 py-2 text-left hover:bg-blue-50 transition-colors"
+                                >
+                                  <p className="text-xs font-semibold text-slate-900 truncate">
+                                    {p.name}
+                                  </p>
+                                  <p className="text-[10px] text-slate-500 truncate">
+                                    {p.partyCode}
+                                    {p.phone ? ` • ${p.phone}` : ''}
+                                  </p>
+                                </button>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
                 <div>
                   <label className="block text-[11px] font-medium text-slate-700 mb-1">
                     Bill / Challan No
