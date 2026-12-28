@@ -8,9 +8,7 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
-  User,
   Phone,
-  Calendar,
   History,
   Edit2,
   Trash2,
@@ -51,14 +49,33 @@ function todayInputDate() {
   return new Date().toISOString().split('T')[0];
 }
 
+function getPoDaysGap(poDate?: string | Date): { days: number; label: string } | null {
+  if (!poDate) return null;
+  const d = new Date(poDate);
+  if (isNaN(d.getTime())) return null;
+  const startOfPo = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.floor((startOfToday.getTime() - startOfPo.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays <= 0) return { days: 0, label: 'Today' };
+  return { days: diffDays, label: `${diffDays}d` };
+}
+
+function getPoAgeBadgeClass(days: number, status: OrderStatus): string {
+  if (status === 'delivered' || status === 'cancelled') {
+    return 'bg-slate-100 text-slate-500 border-slate-200';
+  }
+  if (days >= 15) return 'bg-rose-50 text-rose-700 border-rose-200';
+  if (days >= 7) return 'bg-amber-50 text-amber-700 border-amber-200';
+  return 'bg-blue-50 text-blue-700 border-blue-200';
+}
+
 export default function OrdersPage() {
   const [orders, setOrders] = useState<IOrder[]>([]);
   const [summary, setSummary] = useState<IOrderSummary>(EMPTY_SUMMARY);
   const [assignees, setAssignees] = useState<IAssigneeCount[]>([]);
-  const [unassignedCount, setUnassignedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [assigneeTab, setAssigneeTab] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -121,7 +138,6 @@ export default function OrdersPage() {
     setLoading(true);
     const res = await fetchOrders({
       status: statusFilter,
-      assignedTo: assigneeTab,
       search,
       page,
       limit: PAGE_SIZE,
@@ -135,14 +151,13 @@ export default function OrdersPage() {
       setOrders(res.data || []);
       setSummary(res.summary || EMPTY_SUMMARY);
       setAssignees(res.assignees || []);
-      setUnassignedCount(res.unassignedCount || 0);
       setTotal(res.total ?? 0);
       setTotalPages(nextTotalPages);
     } else {
       showNotice('error', 'Failed to load orders.');
     }
     setLoading(false);
-  }, [statusFilter, assigneeTab, search, page]);
+  }, [statusFilter, search, page]);
 
   const loadPartiesList = useCallback(async () => {
     const res = await fetchParties();
@@ -215,8 +230,7 @@ export default function OrdersPage() {
   const handleOpenAddModal = () => {
     setEditingOrder(null);
     loadPartiesList();
-    const preselectedAssignee =
-      assigneeTab !== 'all' && assigneeTab !== '__unassigned__' ? assigneeTab : '';
+    const preselectedAssignee = '';
     setCustomAssigneeMode(false);
     setCustomAssigneeName('');
     setPartySelectMode('new');
@@ -428,23 +442,10 @@ export default function OrdersPage() {
     }
   };
 
-  const totalAllEmployeesCount =
-    assignees.reduce((acc, item) => acc + item.count, 0) + unassignedCount;
-
-  const assigneeCountMap = new Map<string, number>();
-  for (const item of assignees) {
-    assigneeCountMap.set(item.name, item.count);
-  }
-
   const extraEmployees = assignees
     .map((a) => a.name)
     .filter((name) => !DEFAULT_EMPLOYEES.includes(name as (typeof DEFAULT_EMPLOYEES)[number]))
     .sort((a, b) => a.localeCompare(b));
-
-  const employeeTabs: IAssigneeCount[] = [
-    ...DEFAULT_EMPLOYEES.map((name) => ({ name, count: assigneeCountMap.get(name) || 0 })),
-    ...extraEmployees.map((name) => ({ name, count: assigneeCountMap.get(name) || 0 })),
-  ];
 
   const employeeOptions = Array.from(
     new Set([
@@ -511,86 +512,6 @@ export default function OrdersPage() {
           </button>
         </div>
       )}
-
-      {/* Employee Tabs */}
-      <div className="bg-white border border-slate-200 rounded-lg p-1.5 flex items-center gap-1 overflow-x-auto">
-        <button
-          type="button"
-          onClick={() => {
-            setAssigneeTab('all');
-            setPage(1);
-          }}
-          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
-            assigneeTab === 'all'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <User className="h-3 w-3" />
-          All
-          <span
-            className={`px-1.5 rounded-full text-[10px] leading-4 ${
-              assigneeTab === 'all' ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'
-            }`}
-          >
-            {totalAllEmployeesCount}
-          </span>
-        </button>
-
-        {employeeTabs.map((emp) => {
-          const isActive = assigneeTab === emp.name;
-          return (
-            <button
-              key={emp.name}
-              type="button"
-              onClick={() => {
-                setAssigneeTab(emp.name);
-                setPage(1);
-              }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
-                isActive
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <span>{emp.name}</span>
-              <span
-                className={`px-1.5 rounded-full text-[10px] leading-4 ${
-                  isActive ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                {emp.count}
-              </span>
-            </button>
-          );
-        })}
-
-        {unassignedCount > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setAssigneeTab('__unassigned__');
-              setPage(1);
-            }}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
-              assigneeTab === '__unassigned__'
-                ? 'bg-slate-700 text-white shadow-sm'
-                : 'text-slate-500 hover:bg-slate-100'
-            }`}
-          >
-            <span>Unassigned</span>
-            <span
-              className={`px-1.5 rounded-full text-[10px] leading-4 ${
-                assigneeTab === '__unassigned__'
-                  ? 'bg-slate-600 text-white'
-                  : 'bg-slate-100 text-slate-500'
-              }`}
-            >
-              {unassignedCount}
-            </span>
-          </button>
-        )}
-      </div>
 
       {/* Compact Stage KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
@@ -678,12 +599,12 @@ export default function OrdersPage() {
                 <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Order / PO</th>
+                    <th className="px-2.5 py-2 font-semibold whitespace-nowrap">PO Days</th>
                     <th className="px-2.5 py-2 font-semibold">Customer</th>
                     <th className="px-2.5 py-2 font-semibold">Subject</th>
                     <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Amount</th>
                     <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Status</th>
                     <th className="px-2.5 py-2 font-semibold">Latest Remark</th>
-                    <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Assigned</th>
                     <th className="px-2.5 py-2 font-semibold text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
@@ -694,6 +615,7 @@ export default function OrdersPage() {
                       ORDER_STATUS_BADGE_STYLES[order.status] ||
                       'bg-slate-100 text-slate-700 border-slate-200';
                     const statusLabel = ORDER_STATUS_LABELS[order.status] || order.status || 'Confirmed';
+                    const poAge = getPoDaysGap(order.poDate);
                     return (
                       <tr
                         key={order._id}
@@ -708,6 +630,25 @@ export default function OrdersPage() {
                             <p className="text-[10px] font-mono text-emerald-700 mt-0.5">
                               PO: {order.poNumber}
                             </p>
+                          )}
+                        </td>
+                        <td className="px-2.5 py-2 align-middle whitespace-nowrap">
+                          {poAge ? (
+                            <div>
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getPoAgeBadgeClass(
+                                  poAge.days,
+                                  order.status
+                                )}`}
+                              >
+                                {poAge.label}
+                              </span>
+                              <p className="text-[10px] text-slate-400 mt-0.5">
+                                {formatDateOnly(order.poDate)}
+                              </p>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">-</span>
                           )}
                         </td>
                         <td className="px-2.5 py-2 align-middle max-w-[200px]">
@@ -751,16 +692,6 @@ export default function OrdersPage() {
                           <p className="text-[10px] text-slate-400 whitespace-nowrap">
                             {formatDateTime(order.updatedAt)} &bull; {order.statusHistory?.length || 0} log
                           </p>
-                        </td>
-                        <td className="px-2.5 py-2 align-middle whitespace-nowrap text-slate-700">
-                          {order.assignedTo ? (
-                            <span className="inline-flex items-center gap-1">
-                              <User className="h-3 w-3 text-slate-400" />
-                              {order.assignedTo}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">-</span>
-                          )}
                         </td>
                         <td
                           className="px-2.5 py-2 align-middle text-right whitespace-nowrap"
@@ -806,6 +737,7 @@ export default function OrdersPage() {
                   ORDER_STATUS_BADGE_STYLES[order.status] ||
                   'bg-slate-100 text-slate-700 border-slate-200';
                 const statusLabel = ORDER_STATUS_LABELS[order.status] || order.status || 'Confirmed';
+                const poAge = getPoDaysGap(order.poDate);
                 return (
                   <div
                     key={order._id}
@@ -849,18 +781,19 @@ export default function OrdersPage() {
                     )}
 
                     <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-slate-500 min-w-0">
-                        {order.assignedTo && (
-                          <span className="inline-flex items-center gap-1">
-                            <User className="h-2.5 w-2.5 text-slate-400" />
-                            {order.assignedTo}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500 min-w-0">
+                        {poAge && (
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded-full font-semibold border ${getPoAgeBadgeClass(
+                              poAge.days,
+                              order.status
+                            )}`}
+                          >
+                            PO: {poAge.label} ({formatDateOnly(order.poDate)})
                           </span>
                         )}
                         {order.expectedDeliveryDate && (
-                          <span className="inline-flex items-center gap-1">
-                            <Calendar className="h-2.5 w-2.5 text-slate-400" />
-                            {formatDateOnly(order.expectedDeliveryDate)}
-                          </span>
+                          <span>Exp: {formatDateOnly(order.expectedDeliveryDate)}</span>
                         )}
                       </div>
 
@@ -1366,12 +1299,28 @@ export default function OrdersPage() {
 
             <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
               {detailOrder.poNumber && (
-                <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+                <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-800">
                     <FileText className="h-3.5 w-3.5" />
                     PO: {detailOrder.poNumber}
                   </span>
-                  <span className="text-emerald-700">{formatDateOnly(detailOrder.poDate)}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-emerald-700">{formatDateOnly(detailOrder.poDate)}</span>
+                    {(() => {
+                      const poAge = getPoDaysGap(detailOrder.poDate);
+                      if (!poAge) return null;
+                      return (
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getPoAgeBadgeClass(
+                            poAge.days,
+                            detailOrder.status
+                          )}`}
+                        >
+                          {poAge.days === 0 ? 'Today' : `${poAge.days} days`}
+                        </span>
+                      );
+                    })()}
+                  </div>
                 </div>
               )}
 
