@@ -10,15 +10,17 @@ import {
   Building2,
   ShoppingBag,
   Boxes,
+  ScrollText,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { label: 'To-Do', mobileLabel: 'To-Do', href: '/', icon: ListTodo },
-  { label: 'Enquiry & Quotes', mobileLabel: 'Enq', href: '/enquiries', icon: FileSpreadsheet },
-  { label: 'Orders', mobileLabel: 'Orders', href: '/orders', icon: ShoppingBag },
-  { label: 'Stock', mobileLabel: 'Stock', href: '/stock', icon: Boxes },
-  { label: 'Party Master', mobileLabel: 'Parties', href: '/parties', icon: Building2 },
-  { label: 'Archived', mobileLabel: 'Archive', href: '/archived', icon: Archive },
+  { label: 'To-Do', mobileLabel: 'To-Do', href: '/', icon: ListTodo, mobile: true },
+  { label: 'Enquiry & Quotes', mobileLabel: 'Enq', href: '/enquiries', icon: FileSpreadsheet, mobile: true },
+  { label: 'Orders', mobileLabel: 'Orders', href: '/orders', icon: ShoppingBag, mobile: true },
+  { label: 'Stock', mobileLabel: 'Stock', href: '/stock', icon: Boxes, mobile: true },
+  { label: 'Party Ledger', mobileLabel: 'Ledger', href: '/party-stock', icon: ScrollText, mobile: false },
+  { label: 'Party Master', mobileLabel: 'Parties', href: '/parties', icon: Building2, mobile: true },
+  { label: 'Archived', mobileLabel: 'Archive', href: '/archived', icon: Archive, mobile: true },
 ];
 
 function isRouteActive(pathname: string, href: string) {
@@ -102,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-1px_6px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-6 h-14">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter((item) => item.mobile).map((item) => {
             const Icon = item.icon;
             const active = isRouteActive(pathname, item.href);
             return (

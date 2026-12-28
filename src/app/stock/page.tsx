@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import {
   Boxes,
   Plus,
@@ -20,6 +21,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileSpreadsheet,
+  ScrollText,
 } from 'lucide-react';
 import { StockImportModal } from '@/components/stock/StockImportModal';
 import {
@@ -471,6 +473,15 @@ export default function StockPage() {
               Movements
             </button>
           </div>
+
+          <Link
+            href="/party-stock"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition-colors shrink-0"
+          >
+            <ScrollText className="h-3.5 w-3.5 text-slate-500" />
+            <span className="hidden sm:inline">Party Ledger</span>
+            <span className="sm:hidden">Ledger</span>
+          </Link>
 
           <button
             onClick={() => setShowImportModal(true)}

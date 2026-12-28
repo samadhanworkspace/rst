@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import {
   Building2,
   Plus,
@@ -16,6 +17,7 @@ import {
   Mail,
   MapPin,
   Star,
+  ScrollText,
 } from 'lucide-react';
 import { IParty, IPartyContact } from '@/lib/partyTypes';
 import { API_BASE_URL, fetchParties } from '@/lib/api';
@@ -765,7 +767,14 @@ export default function PartiesPage() {
               )}
             </div>
 
-            <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 flex items-center justify-end gap-1.5">
+            <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-end gap-1.5">
+              <Link
+                href={`/party-stock?partyId=${detailParty._id}`}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 text-xs font-medium"
+              >
+                <ScrollText className="h-3.5 w-3.5" />
+                Stock Ledger
+              </Link>
               <button
                 onClick={() => {
                   const target = detailParty;
