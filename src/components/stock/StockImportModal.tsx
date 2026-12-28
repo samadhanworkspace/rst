@@ -27,7 +27,7 @@ interface ParsedRow {
   looseUnit: string;
   packSize: number;
   minStock: number;
-  status: 'new' | 'exists' | 'error';
+  status: 'new' | 'repeat_in' | 'exists' | 'error';
   errorMsg?: string;
 }
 
@@ -59,7 +59,7 @@ export function StockImportModal({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [fileName, setFileName] = useState('');
   const [rows, setRows] = useState<ParsedRow[]>([]);
-  const [duplicateMode, setDuplicateMode] = useState<DuplicateMode>('skip');
+  const [duplicateMode, setDuplicateMode] = useState<DuplicateMode>('add_in');
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
 
@@ -134,6 +134,7 @@ export function StockImportModal({
         return;
       }
 
+      const seenInSheet = new Set<string>();
       const parsed: ParsedRow[] = rawRows
         .map((raw, idx) => {
           const brand = pickValue(raw, ['company', 'brand', 'make', 'manufacturer']);
@@ -156,11 +157,17 @@ export function StockImportModal({
           else if (!name) errorMsg = 'Missing Item Name';
           else if (!Number.isFinite(qtyNum) || qtyNum < 0) errorMsg = 'Invalid Qty';
 
-          const status: ParsedRow['status'] = errorMsg
-            ? 'error'
-            : existingCodes.has(itemCode)
-              ? 'exists'
-              : 'new';
+          let status: ParsedRow['status'];
+          if (errorMsg) {
+            status = 'error';
+          } else if (existingCodes.has(itemCode)) {
+            status = 'exists';
+          } else if (seenInSheet.has(itemCode)) {
+            status = 'repeat_in';
+          } else {
+            seenInSheet.add(itemCode);
+            status = 'new';
+          }
 
           return {
             rowNum: idx + 2,
@@ -190,6 +197,7 @@ export function StockImportModal({
   };
 
   const newCount = rows.filter((r) => r.status === 'new').length;
+  const repeatInCount = rows.filter((r) => r.status === 'repeat_in').length;
   const existsCount = rows.filter((r) => r.status === 'exists').length;
   const errorCount = rows.filter((r) => r.status === 'error').length;
   const validRows = rows.filter((r) => r.status !== 'error');
@@ -293,8 +301,8 @@ export function StockImportModal({
             <span className="font-semibold text-slate-700">If Code already exists:</span>
             <div className="flex flex-wrap gap-1.5">
               {[
-                { key: 'skip', label: 'Skip Existing' },
                 { key: 'add_in', label: 'Add as Stock IN (+Qty)' },
+                { key: 'skip', label: 'Skip Existing' },
                 { key: 'replace', label: 'Replace Qty' },
               ].map((opt) => (
                 <button
@@ -330,6 +338,11 @@ export function StockImportModal({
                 <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                   New: {newCount}
                 </span>
+                {repeatInCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                    +IN (Repeat): {repeatInCount}
+                  </span>
+                )}
                 <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
                   Existing: {existsCount}
                 </span>
@@ -361,9 +374,11 @@ export function StockImportModal({
                           className={
                             r.status === 'error'
                               ? 'bg-rose-50/60'
-                              : r.status === 'exists'
-                                ? 'bg-amber-50/40'
-                                : ''
+                              : r.status === 'repeat_in'
+                                ? 'bg-blue-50/40'
+                                : r.status === 'exists'
+                                  ? 'bg-amber-50/40'
+                                  : ''
                           }
                         >
                           <td className="px-2 py-1.5 text-slate-400">{r.rowNum}</td>
@@ -371,8 +386,13 @@ export function StockImportModal({
                             {r.status === 'new' && (
                               <span className="text-emerald-700 font-semibold">New</span>
                             )}
+                            {r.status === 'repeat_in' && (
+                              <span className="text-blue-700 font-semibold">+IN (Repeat)</span>
+                            )}
                             {r.status === 'exists' && (
-                              <span className="text-amber-700 font-semibold">Exists</span>
+                              <span className="text-amber-700 font-semibold">
+                                {duplicateMode === 'add_in' ? 'Exists (+IN)' : 'Exists'}
+                              </span>
                             )}
                             {r.status === 'error' && (
                               <span className="text-rose-700 font-semibold">{r.errorMsg}</span>

@@ -33,9 +33,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const rows: ImportRowInput[] = Array.isArray(body?.rows) ? body.rows : [];
     const duplicateMode: DuplicateMode =
-      body?.duplicateMode === 'add_in' || body?.duplicateMode === 'replace'
+      body?.duplicateMode === 'skip' || body?.duplicateMode === 'replace'
         ? body.duplicateMode
-        : 'skip';
+        : 'add_in';
     const actor =
       typeof body?.updatedBy === 'string' && body.updatedBy.trim()
         ? body.updatedBy.trim()
@@ -67,6 +67,9 @@ export async function POST(req: NextRequest) {
         currentQty: item.currentQty || 0,
       });
     }
+
+    // Track codes created in this same Excel upload so repeated rows ALWAYS add as Stock IN
+    const createdInThisBatch = new Set<string>();
 
     let added = 0;
     let updated = 0;
@@ -155,16 +158,21 @@ export async function POST(req: NextRequest) {
             packSize: created.packSize || 1,
             currentQty: created.currentQty || 0,
           });
+          createdInThisBatch.add(itemCode);
           added++;
         } else {
-          if (duplicateMode === 'skip') {
+          // If the same Code appears multiple times inside this Excel sheet, always IN the extra Qty
+          const isRepeatInSameBatch = createdInThisBatch.has(itemCode);
+          const effectiveMode: DuplicateMode = isRepeatInSameBatch ? 'add_in' : duplicateMode;
+
+          if (effectiveMode === 'skip') {
             skipped++;
             continue;
           }
 
           const effectivePack = existing.hasLoose && existing.packSize > 1 ? existing.packSize : 1;
 
-          if (duplicateMode === 'add_in') {
+          if (effectiveMode === 'add_in') {
             if (qty <= 0) {
               skipped++;
               continue;
