@@ -104,10 +104,8 @@ export default function EnquiriesPage() {
   const [items, setItems] = useState<IEnquiry[]>([]);
   const [summary, setSummary] = useState<IEnquirySummary>(EMPTY_SUMMARY);
   const [assignees, setAssignees] = useState<IAssigneeCount[]>([]);
-  const [unassignedCount, setUnassignedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [assigneeTab, setAssigneeTab] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [dueOnly, setDueOnly] = useState(false);
@@ -227,7 +225,6 @@ export default function EnquiriesPage() {
     const res = await fetchEnquiries({
       status: statusFilter,
       source: sourceFilter,
-      assignedTo: assigneeTab,
       followUp: dueOnly ? 'due' : 'all',
       search,
       page,
@@ -242,14 +239,13 @@ export default function EnquiriesPage() {
       setItems(res.data || []);
       setSummary(res.summary || EMPTY_SUMMARY);
       setAssignees(res.assignees || []);
-      setUnassignedCount(res.unassignedCount || 0);
       setTotal(res.total ?? 0);
       setTotalPages(nextTotalPages);
     } else {
       showNotice('error', 'Failed to load enquiries from database.');
     }
     setLoading(false);
-  }, [statusFilter, sourceFilter, assigneeTab, dueOnly, search, page]);
+  }, [statusFilter, sourceFilter, dueOnly, search, page]);
 
   const loadPartiesList = useCallback(async () => {
     const res = await fetchParties();
@@ -332,8 +328,7 @@ export default function EnquiriesPage() {
   const handleOpenAddModal = () => {
     setEditingItem(null);
     loadPartiesList();
-    const preselectedAssignee =
-      assigneeTab !== 'all' && assigneeTab !== '__unassigned__' ? assigneeTab : '';
+    const preselectedAssignee = '';
     setCustomAssigneeMode(false);
     setCustomAssigneeName('');
     setPartySelectMode('new');
@@ -595,23 +590,10 @@ export default function EnquiriesPage() {
     }
   };
 
-  const totalAllEmployeesCount =
-    assignees.reduce((acc, item) => acc + item.count, 0) + unassignedCount;
-
-  const assigneeCountMap = new Map<string, number>();
-  for (const item of assignees) {
-    assigneeCountMap.set(item.name, item.count);
-  }
-
   const extraEmployees = assignees
     .map((a) => a.name)
     .filter((name) => !DEFAULT_EMPLOYEES.includes(name as (typeof DEFAULT_EMPLOYEES)[number]))
     .sort((a, b) => a.localeCompare(b));
-
-  const employeeTabs: IAssigneeCount[] = [
-    ...DEFAULT_EMPLOYEES.map((name) => ({ name, count: assigneeCountMap.get(name) || 0 })),
-    ...extraEmployees.map((name) => ({ name, count: assigneeCountMap.get(name) || 0 })),
-  ];
 
   const employeeOptions = Array.from(
     new Set([
@@ -690,86 +672,6 @@ export default function EnquiriesPage() {
           </button>
         </div>
       )}
-
-      {/* Employee Tabs */}
-      <div className="bg-white border border-slate-200 rounded-lg p-1.5 flex items-center gap-1 overflow-x-auto">
-        <button
-          type="button"
-          onClick={() => {
-            setAssigneeTab('all');
-            setPage(1);
-          }}
-          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
-            assigneeTab === 'all'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <User className="h-3 w-3" />
-          All
-          <span
-            className={`px-1.5 rounded-full text-[10px] leading-4 ${
-              assigneeTab === 'all' ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'
-            }`}
-          >
-            {totalAllEmployeesCount}
-          </span>
-        </button>
-
-        {employeeTabs.map((emp) => {
-          const isActive = assigneeTab === emp.name;
-          return (
-            <button
-              key={emp.name}
-              type="button"
-              onClick={() => {
-                setAssigneeTab(emp.name);
-                setPage(1);
-              }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
-                isActive
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <span>{emp.name}</span>
-              <span
-                className={`px-1.5 rounded-full text-[10px] leading-4 ${
-                  isActive ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                {emp.count}
-              </span>
-            </button>
-          );
-        })}
-
-        {unassignedCount > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setAssigneeTab('__unassigned__');
-              setPage(1);
-            }}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
-              assigneeTab === '__unassigned__'
-                ? 'bg-slate-700 text-white shadow-sm'
-                : 'text-slate-500 hover:bg-slate-100'
-            }`}
-          >
-            <span>Unassigned</span>
-            <span
-              className={`px-1.5 rounded-full text-[10px] leading-4 ${
-                assigneeTab === '__unassigned__'
-                  ? 'bg-slate-600 text-white'
-                  : 'bg-slate-100 text-slate-500'
-              }`}
-            >
-              {unassignedCount}
-            </span>
-          </button>
-        )}
-      </div>
 
       {/* Compact Stage KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
