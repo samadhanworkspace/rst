@@ -19,7 +19,9 @@ import {
   PackageCheck,
   ChevronLeft,
   ChevronRight,
+  FileSpreadsheet,
 } from 'lucide-react';
+import { StockImportModal } from '@/components/stock/StockImportModal';
 import {
   IStockItem,
   IStockMovement,
@@ -105,6 +107,9 @@ export default function StockPage() {
   const [ledgerItem, setLedgerItem] = useState<IStockItem | null>(null);
   const [ledgerMovements, setLedgerMovements] = useState<IStockMovement[]>([]);
   const [loadingLedger, setLoadingLedger] = useState(false);
+
+  // Excel Bulk Import modal
+  const [showImportModal, setShowImportModal] = useState(false);
 
   const showNotice = (type: 'success' | 'error', message: string) => {
     setFeedback({ type, message });
@@ -405,6 +410,15 @@ export default function StockPage() {
               Movements
             </button>
           </div>
+
+          <button
+            onClick={() => setShowImportModal(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs sm:text-sm font-medium transition-colors shrink-0"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Import Excel</span>
+            <span className="sm:hidden">Import</span>
+          </button>
 
           <button
             onClick={handleOpenAddItem}
@@ -1400,6 +1414,19 @@ export default function StockPage() {
             </div>
           </div>
         </div>
+      )}
+      {/* Excel Bulk Import Modal */}
+      {showImportModal && (
+        <StockImportModal
+          existingItems={items}
+          onClose={() => setShowImportModal(false)}
+          onImported={async (msg) => {
+            setShowImportModal(false);
+            showNotice('success', msg);
+            await loadItems();
+            if (activeTab === 'movements') await loadMovements();
+          }}
+        />
       )}
     </div>
   );
