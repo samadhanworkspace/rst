@@ -644,15 +644,15 @@ export default function StockPage() {
               <>
                 {/* Desktop Table */}
                 <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
+                  <table className="w-full text-left text-[11px] border-collapse">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wide text-slate-500">
                       <tr>
-                        <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Code</th>
-                        <th className="px-2.5 py-2 font-semibold">Item Name</th>
-                        <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Brand</th>
-                        <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Pack Info</th>
-                        <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Balance Stock</th>
-                        <th className="px-2.5 py-2 font-semibold text-right whitespace-nowrap">Actions</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Code</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Item Name</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Stock</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Unit</th>
+                        <th className="px-2 py-1.5 font-semibold whitespace-nowrap">Company</th>
+                        <th className="px-2 py-1.5 font-semibold text-right whitespace-nowrap">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -670,34 +670,28 @@ export default function StockPage() {
                           <tr
                             key={item._id}
                             onClick={() => handleOpenLedger(item)}
-                            className="hover:bg-blue-50/40 cursor-pointer transition-colors"
+                            className="hover:bg-blue-50/40 cursor-pointer transition-colors whitespace-nowrap"
                           >
-                            <td className="px-2.5 py-2 align-middle whitespace-nowrap">
-                              <span className="text-[11px] font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">
+                            <td className="px-2 py-1.5 align-middle">
+                              <span className="text-[10px] font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">
                                 {item.itemCode}
                               </span>
                             </td>
-                            <td className="px-2.5 py-2 align-middle max-w-[280px]">
-                              <p className="font-semibold text-slate-900 truncate" title={item.name}>
-                                {item.name}
-                              </p>
-                              {item.catalogNo && (
-                                <p className="text-[10px] text-slate-500 font-mono truncate">
-                                  Cat: {item.catalogNo}
-                                </p>
-                              )}
+                            <td className="px-2 py-1.5 align-middle max-w-[420px]">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-semibold text-slate-900 truncate" title={item.name}>
+                                  {item.name}
+                                </span>
+                                {item.catalogNo && (
+                                  <span className="text-[9px] text-slate-400 font-mono shrink-0">
+                                    [{item.catalogNo}]
+                                  </span>
+                                )}
+                              </div>
                             </td>
-                            <td className="px-2.5 py-2 align-middle whitespace-nowrap text-slate-700 font-medium">
-                              {item.brand}
-                            </td>
-                            <td className="px-2.5 py-2 align-middle whitespace-nowrap text-[11px] text-slate-500">
-                              {item.hasLoose && item.packSize > 1 && item.looseUnit
-                                ? `1 ${item.unit} = ${item.packSize} ${item.looseUnit}`
-                                : item.unit}
-                            </td>
-                            <td className="px-2.5 py-2 align-middle whitespace-nowrap">
+                            <td className="px-2 py-1.5 align-middle">
                               <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                                   out
                                     ? 'bg-rose-50 text-rose-700 border-rose-200'
                                     : low
@@ -708,19 +702,27 @@ export default function StockPage() {
                                 {balanceLabel}
                               </span>
                               {item.hasLoose && item.packSize > 1 && item.looseUnit && (
-                                <span className="ml-1.5 text-[10px] text-slate-400">
-                                  ({item.currentQty} {item.looseUnit})
+                                <span className="ml-1 text-[9px] text-slate-400">
+                                  ({item.currentQty})
                                 </span>
                               )}
                             </td>
+                            <td className="px-2 py-1.5 align-middle text-[11px] text-slate-600">
+                              {item.hasLoose && item.packSize > 1 && item.looseUnit
+                                ? `1 ${item.unit} = ${item.packSize} ${item.looseUnit}`
+                                : item.unit}
+                            </td>
+                            <td className="px-2 py-1.5 align-middle text-slate-700 font-medium max-w-[140px] truncate" title={item.brand}>
+                              {item.brand}
+                            </td>
                             <td
-                              className="px-2.5 py-2 align-middle text-right whitespace-nowrap"
+                              className="px-2 py-1.5 align-middle text-right"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              <div className="inline-flex items-center gap-1">
+                              <div className="inline-flex items-center gap-0.5">
                                 <button
                                   onClick={() => handleOpenMove(item, 'IN')}
-                                  className="inline-flex items-center gap-0.5 px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold"
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-semibold"
                                 >
                                   <ArrowDownLeft className="h-3 w-3" />
                                   IN
@@ -728,7 +730,7 @@ export default function StockPage() {
                                 <button
                                   onClick={() => handleOpenMove(item, 'OUT')}
                                   disabled={item.currentQty <= 0}
-                                  className="inline-flex items-center gap-0.5 px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold disabled:opacity-40"
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-semibold disabled:opacity-40"
                                 >
                                   <ArrowUpRight className="h-3 w-3" />
                                   OUT
